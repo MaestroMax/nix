@@ -1,0 +1,19 @@
+--- a/src/libstore/gc.cc
++++ b/src/libstore/gc.cc
+@@ -466,6 +466,7 @@
+ 
+                 /* Process the connection in a separate thread. */
+                 auto fdClient_ = fdClient.get();
++                auto registering(connections.lock());
+                 std::thread clientThread([&, fdClient = std::move(fdClient)]() {
+                     Finally cleanup([&]() {
+                         auto conn(connections.lock());
+@@ -514,7 +515,7 @@
+                     }
+                 });
+ 
+-                connections.lock()->insert({fdClient_, std::move(clientThread)});
++                registering->insert({fdClient_, std::move(clientThread)});
+             }
+         }
+     });

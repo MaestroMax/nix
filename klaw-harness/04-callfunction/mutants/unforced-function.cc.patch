@@ -1,0 +1,11 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1587,8 +1587,6 @@
+         if (profiler.getNeededHooks().test(EvalProfiler::postFunctionCall)) [[unlikely]]
+             profiler.postFunctionCallHook(*this, fun, args, pos);
+     }};
+-
+-    forceValue(fun, pos);
+ 
+     Value vCur(fun);
+ 

@@ -5,11 +5,16 @@ Work in progress, last updated 2026-12-22 09:00 UTC. nix commit ba515bd, compare
 
 ## Reproduced
 
-All of these also happen in 2.34.6 unless noted.
+All of these also happen in 2.34.6 unless noted. The path-lock programs were built against this commit only; `failed_unlink.sh` was run with 2.34.6 only.
 
 | Where | Problem | Smallest input |
 |---|---|---|
 | `libexpr/include/nix/expr/parser-state.hh:271` | Merging two attribute sets reads the wrong source for `inherit (source) a b;` with two or more names: segfault, or silently a wrong value | `{ x = { inherit ({ p = 1; }) p; }; x = { inherit ({ r = 3; s = 4; }) r s; }; }`, `verification/parser.py` |
+| `libstore/gc.cc:105` | Two threads that protect store paths share one file descriptor, so the first to finish releases the lock for both. Garbage collection can then delete a path that a running process has just protected (threads were paused to force the order) | `pathlocks/reproductions/shared_guard.cc`, `one` is the control, `two` fails |
+| `libstore/pathlocks.cc:32` | When the marker cannot be written to a lock file (full disk), two processes hold the same path lock; nothing injected | `pathlocks/reproductions/full_disk.sh full` |
+| `libstore/gc.cc:567` | Garbage collection can delete a temporary directory whose creator already holds its lock (order forced) | `pathlocks/reproductions/temporary_directory.cc collector` |
+| `libstore/local-store.cc:1406` | Without free file descriptors, `createTempDirInStore` creates directories forever: 56,000 in 2 s | `temporary_directory.cc descriptors` |
+| `nix/build-remote/build-remote.cc:309` | The 15 minute limit on waiting for the upload lock never works: the alarm fires, but the wait restarts (checked with a copy of these lines and 1 s) | `pathlocks/reproductions/upload_timeout.cc` |
 | `libexpr/eval.cc:1451` | Building an error message evaluates `${...}` names again: exponential time, or a hang instead of "max-call-depth exceeded". Commit 8c4d12e added more cases, so 2.34.6 is only partly affected | `let f = n: { }.${f n}; in f 0` |
 | `libstore/build/derivation-builder-impl.cc:543` | A floating content-addressed build waits forever for a lock held by its own process (needs `ca-derivations`, `-j2`) | `verification/path-locks.py` |
 | `libstore/unix/pathlocks.cc:90` | Endless loop that ignores SIGINT and SIGTERM when the lock file is not empty. nix leaves such a file itself when it may not delete its lock file (`pathlocks/reproductions/failed_unlink.sh`) | `nix-env -p ./flake --delete-generations old` beside a `flake.lock` |
@@ -29,6 +34,7 @@ All of these also happen in 2.34.6 unless noted.
 | `libexpr/lexer.l:170` | Subnormal float literals are rejected; may be intended | `1.0e-310` |
 | `nix/nix-build/nix-build.cc:336` | `nix-shell --arg inNixShell false` is ignored and the argument appears twice | as shown |
 | `libexpr/primops.cc:233` | Importing a `.drv` with an output named `outputs` fails | `outputs = [ "out" "outputs" ]` |
+| `libexpr/eval.cc:1675` | C API: inserting a name twice succeeds, but calling `{ a }: a` with that set aborts the process; the header does not forbid it (tested on this commit only) | `04-callfunction/capi/duplicate_attribute.c` |
 | `libexpr/eval.cc:1379` | A function from a dynamic attribute takes the name of the latest one, so errors name the wrong function | see 10-exprattrs |
 | `libexpr/eval.cc:1335` | `__overrides`: `b = a` gives the old value, `b = a + 0` the new one; undocumented legacy feature | see 10-exprattrs |
 
@@ -38,22 +44,18 @@ many dynamic attributes in one set are slow (16,000: 1.1 s, against 0.03 s); loo
 
 ## Reported by an agent, not reproduced yet
 
-- Path locks: upload lock timeout in `build-remote.cc:309` never fires; two holders after a failed marker write (`pathlocks.cc:32`);
-  threads sharing one descriptor in `gc.cc:105`, so that garbage collection can delete a protected path; temporary directory race in
-  `gc.cc:567`; endless directory creation without file descriptors in `local-store.cc:1406`.
 - `--debugger` stops on names that are never needed (`eval.cc:1480`).
 - Signed overflow in `lexer-helpers.cc:24`; position table past 4 GiB in `pos-table.hh:98`; `string_char` grammar in the manual.
 - `BindingsBuilder::alloc` lacks the capacity check that `insert` has (`attr-set.cc:28`); no caller in nix reaches it.
 - `ChunkedVector::add` counts an element before constructing it (`chunked-vector.hh:113`); harmless today.
-- C API: inserting an attribute name twice gives a set with duplicates; the header does not forbid it.
 - Branchless search in `Bindings::get`: estimated 0.3% of the run.
 
 ## State of each part
 
 | Directory | Target | State |
 |---|---|---|
-| 01, 02, 03, 05, 06, 08, 10 | parse, ExprVar, yylex, ExprSelect, SymbolTable, Bindings::get, ExprAttrs | finished; core behaviour passed its models |
-| 04, 07, 09, 11 | callFunction, Bindings::iterator, ExprCall, derivationStrict | in progress; code is unreviewed and nothing in it is a result |
+| 01, 02, 03, 04, 05, 06, 08, 10 | parse, ExprVar, yylex, callFunction, ExprSelect, SymbolTable, Bindings::get, ExprAttrs | finished; core behaviour passed its models |
+| 07, 09, 11 | Bindings::iterator, ExprCall, derivationStrict | in progress; code is unreviewed and nothing in it is a result |
 | remote | path locks | finished |
 | remote | 9 other bug targets and 10 speed targets | paused or not started |
 

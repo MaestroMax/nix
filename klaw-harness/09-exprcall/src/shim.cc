@@ -69,7 +69,7 @@ void reset_evaluator()
     graph = nullptr;
     static auto * store = new ref<Store>(openStore("dummy://"));
     evaluator = new std::shared_ptr<EvalState>(
-        std::make_shared<EvalState>(LookupPath{}, *store, *fetch_settings, *eval_settings, nullptr));
+        std::allocate_shared<EvalState>(traceable_allocator<EvalState>(), LookupPath{}, *store, *fetch_settings, *eval_settings, nullptr));
 }
 
 void nix_init()

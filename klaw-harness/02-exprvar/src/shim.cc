@@ -31,7 +31,7 @@ constexpr size_t evaluations_before_reset = 20000;
 static void reset_state()
 {
     state->reset();
-    *state = std::make_shared<EvalState>(
+    *state = std::allocate_shared<EvalState>(traceable_allocator<EvalState>(),
         LookupPath{}, ref<Store>(*dummy_store), *fetch_settings, *eval_settings, nullptr);
     //VC: fixes the symbol order of the two names, whatever program comes first; the event alphabet is symmetric in them
     (*state)->symbols.create("a");

@@ -25,7 +25,7 @@ static size_t evaluations_since_reset = 0;
 static void replace_state()
 {
     state->reset();
-    *state = std::make_shared<EvalState>(LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr);
+    *state = std::allocate_shared<EvalState>(traceable_allocator<EvalState>(), LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr);
     //VC: fix the symbol numbering, because duplicate detection visits attributes in symbol order
     for (auto name : {"a", "b", "c", "n", "x", "s"})
         (*state)->symbols.create(name);

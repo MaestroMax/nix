@@ -52,7 +52,7 @@ void nix_init(rust::Slice<const rust::Str> names_to_intern)
     eval_settings->maxCallDepth = 300;
     register_probe_primops();
     state = new std::shared_ptr<EvalState>(
-        std::make_shared<EvalState>(LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr));
+        std::allocate_shared<EvalState>(traceable_allocator<EvalState>(), LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr));
     for (auto name : names_to_intern)
         (*state)->symbols.create(std::string_view(name.data(), name.size()));
 }

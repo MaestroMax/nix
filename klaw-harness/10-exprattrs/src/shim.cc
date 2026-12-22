@@ -22,7 +22,7 @@ static size_t evaluations_on_this_state = 0;
 //VC: a fresh evaluator now and then, so that parsed sources do not pile up
 static void renew_state()
 {
-    *state = std::make_shared<EvalState>(
+    *state = std::allocate_shared<EvalState>(traceable_allocator<EvalState>(),
         LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr);
     evaluations_on_this_state = 0;
 }

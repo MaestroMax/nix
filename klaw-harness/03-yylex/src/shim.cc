@@ -31,7 +31,7 @@ void nix_init()
     eval_settings = new EvalSettings{read_only};
     eval_settings->nixPath = {};
     state = new std::shared_ptr<EvalState>(
-        std::make_shared<EvalState>(LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr));
+        std::allocate_shared<EvalState>(traceable_allocator<EvalState>(), LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr));
 }
 
 //VC: enable or disable the only experimental feature the lexer looks at

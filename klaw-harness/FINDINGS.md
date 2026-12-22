@@ -13,7 +13,7 @@ All of these also happen in 2.34.6 unless noted.
 | `libstore/build/derivation-builder-impl.cc:543` | A floating content-addressed build waits forever for a lock held by its own process (needs `ca-derivations`, `-j2`) | `verification/path-locks.py` |
 | `libstore/unix/pathlocks.cc:90` | Endless loop that ignores SIGINT and SIGTERM when the lock file is not empty | `nix-env -p ./flake --delete-generations old` beside a `flake.lock` |
 | `libstore/unix/pathlocks.cc:100` | The result of a blocking `lockFile` is ignored, so a stray SIGUSR1 continues without the lock | `verification/path-locks.py` |
-| `libexpr/eval.cc:514`, `:583`, `primops.cc:5322` | The `builtins` table has 128 slots and additions are not checked; plugins write past the end (tested on this commit only) | `verification/builtins-overflow-plugin.cc` with 11 builtins and `--impure` |
+| `libexpr/eval.cc:514`, `:583`, `primops.cc:5322` | The `builtins` table is allocated with 128 slots and `push_back` has no check. A plugin brought it to 129, and later 318, entries without an error, so the extra ones lie past the allocation. No crash seen when repeating it; the agent reported a segfault with 138 extra. Tested on this commit only | `verification/builtins-overflow-plugin.cc` with 11 builtins and `--impure` |
 | `libexpr/eval.cc:756`, `:703` | `--debugger` segfaults when a `with` subject is evaluated but not a set | `with 1; builtins.break 0` |
 | `libexpr/eval.cc:958` | `--debugger` uses the wrong scope after an undefined variable: wrong value or segfault | `with { }; let p = 11; in nosuchname`, then `p` |
 | `libexpr/eval.cc:748` | `--debugger` lets `with` shadow `let`, so it shows a value the program does not use | `verification/debugger.py` |

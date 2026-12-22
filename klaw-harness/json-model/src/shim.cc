@@ -29,7 +29,7 @@ void nix_init()
     eval_settings = new EvalSettings{read_only};
     eval_settings->nixPath = {};
     state = new std::shared_ptr<EvalState>(
-        std::make_shared<EvalState>(LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr));
+        std::allocate_shared<EvalState>(traceable_allocator<EvalState>(), LookupPath{}, openStore("dummy://"), *fetch_settings, *eval_settings, nullptr));
 }
 
 //VC: the tree, for both the original layout (a member) and the shared layout (an accessor)

@@ -25,16 +25,24 @@ The rest of the 6.3% is page faults and refilling blocks. It only shrinks when l
 - The `Bindings` header is 24 bytes and blocks are multiples of 16, so 8 bytes are lost in every set.
 - String bytes (43 MB) are allocated as memory that the collector clears and scans, although they hold no pointers (`StringData::alloc`).
 
-## Checks
-| check | unmodified allocator |
-|---|---|
-| `model`, depth 4 | PASS, 39,577 histories, both cover goals reached |
-| `threads 3` (separate program, not a klaw result) | 1,680,000 blocks, none dirty, none damaged |
+## Candidate 1: `free-lists.patch`
+One free list per thread for every size up to 256 bytes, used by values, environments, attribute sets, lists and contexts.
+Reading the lists is one load (`initial-exec` thread-local storage) and needs no function call. Not timed yet.
 
-Negative controls and the results for the candidate are still to do.
+## Checks
+| check | unmodified | candidate 1 |
+|---|---|---|
+| `model`, depth 4, 39,577 histories, both cover goals reached | PASS | PASS |
+| `threads` (separate program, not a klaw result), none dirty, none damaged | 1.68 million blocks | 11.2 million blocks |
+
+Negative controls (`negative-controls.sh`), all rejected: link word not cleared and size rounded down (`NewMemoryIsZeroed`),
+list not advanced (`LiveBlocksDoNotOverlap`), lists not visible to the collector (segmentation fault; the same file preloaded
+without the mutation passes).
 
 ## Files
 - `model`: `KLAW_WORK=... ../../kx cargo run -- 4`. Rules: new memory is zero, live blocks do not overlap and keep their contents, alignment.
 - `threads.cc`, `build-threads.sh`: allocation, collection and exit in several threads.
 - `count-allocations.patch`: the temporary counters behind the numbers above; prints them with `NIX_SHOW_STATS=1`.
 - `allocation-share.py SCRIPT`: splits `perf script` output into collection, allocation and the rest.
+- `free-lists.patch`: candidate 1, for `git apply` on `ba515bd`.
+- `negative-controls.sh`: `KLAW_WORK=<candidate build> ./negative-controls.sh <checkout with the patch>`.

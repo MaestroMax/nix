@@ -35,6 +35,8 @@ All of these also happen in 2.34.6 unless noted. The path-lock programs were bui
 | `nix/nix-build/nix-build.cc:336` | `nix-shell --arg inNixShell false` is ignored and the argument appears twice | as shown |
 | `libexpr/primops.cc:233` | Importing a `.drv` with an output named `outputs` fails | `outputs = [ "out" "outputs" ]` |
 | `libexpr/eval.cc:1675` | C API: inserting a name twice succeeds, but calling `{ a }: a` with that set aborts the process; the header does not forbid it (tested on this commit only) | `04-callfunction/capi/duplicate_attribute.c` |
+| `libexpr/eval.cc:2254` | A call-depth overflow is remembered in shared values: something that works alone fails for the rest of the process if a deep caller needed it first. `nix flake check --keep-going` reports a healthy package as broken | `verification/calls.sh 09-exprcall/flake` |
+| `libexpr/eval-inline.hh:112` | "stack overflow; max-call-depth exceeded" instead of "infinite recursion encountered" for delayed calls | `let l = map (i: builtins.head l) [ 1 ]; in builtins.head l` |
 | `libexpr/eval.cc:1379` | A function from a dynamic attribute takes the name of the latest one, so errors name the wrong function | see 10-exprattrs |
 | `libexpr/eval.cc:1335` | `__overrides`: `b = a` gives the old value, `b = a + 0` the new one; undocumented legacy feature | see 10-exprattrs |
 
@@ -54,10 +56,10 @@ many dynamic attributes in one set are slow (16,000: 1.1 s, against 0.03 s); loo
 
 | Directory | Target | State |
 |---|---|---|
-| 01, 02, 03, 04, 05, 06, 08, 10 | parse, ExprVar, yylex, callFunction, ExprSelect, SymbolTable, Bindings::get, ExprAttrs | finished; core behaviour passed its models |
-| 07, 09, 11 | Bindings::iterator, ExprCall, derivationStrict | in progress; code is unreviewed and nothing in it is a result |
+| 01, 02, 03, 04, 05, 06, 08, 09, 10 | parse, ExprVar, yylex, callFunction, ExprSelect, SymbolTable, Bindings::get, ExprCall, ExprAttrs | finished; core behaviour passed its models |
+| 07, 11 | Bindings::iterator, derivationStrict | in progress; code is unreviewed and nothing in it is a result |
 | remote | path locks | finished |
-| remote | 9 other bug targets and 10 speed targets | paused or not started |
+| remote | 9 other bug targets and 10 speed targets | in progress; some finished results are not published here yet |
 
 ## Using the saved directories
 

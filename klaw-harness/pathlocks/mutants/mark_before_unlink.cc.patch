@@ -1,0 +1,12 @@
+--- a/src/libstore/unix/pathlocks.cc
++++ b/src/libstore/unix/pathlocks.cc
+@@ -29,8 +29,8 @@
+        races.  Write a (meaningless) token to the file to indicate to
+        other processes waiting on this lock that the lock is stale
+        (deleted). */
+-    tryUnlink(path);
+     writeFull(desc, "d");
++    tryUnlink(path);
+     /* We just try to unlink don't care if it fails; removing the lock
+        file is an optimisation, not a necessity. */
+ }

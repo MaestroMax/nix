@@ -1,0 +1,42 @@
+--- a/src/libstore/unix/pathlocks.cc
++++ b/src/libstore/unix/pathlocks.cc
+@@ -1,6 +1,7 @@
+ #include "nix/store/pathlocks.hh"
+ #include "nix/util/file-system-at.hh"
+ #include "nix/util/signals.hh"
++#include "nix/util/util.hh"
+ 
+ #include <cerrno>
+ #include <cstdlib>
+@@ -97,7 +98,8 @@
+                 if (wait) {
+                     if (waitMsg != "")
+                         printError(waitMsg);
+-                    lockFile(fd.get(), ltWrite, true);
++                    while (!lockFile(fd.get(), ltWrite, true))
++                        ;
+                 } else {
+                     /* Failed to lock this path; release all other
+                        locks. */
+@@ -111,7 +113,7 @@
+             /* Check that the lock file hasn't become stale (i.e.,
+                hasn't been unlinked). */
+             auto st = nix::fstat(fd.get());
+-            if (st.st_size != 0)
++            if (st.st_size != 0 || st.st_nlink == 0)
+                 /* This lock file has been unlinked, so we're holding
+                    a lock on a deleted file.  This means that other
+                    processes may create and acquire a lock on
+@@ -132,7 +134,11 @@
+ {
+     for (auto & i : fds) {
+         if (deletePaths)
+-            deleteLockFile(i.second, i.first);
++            try {
++                deleteLockFile(i.second, i.first);
++            } catch (...) {
++                ignoreExceptionInDestructor();
++            }
+ 
+         if (close(i.first) == -1)
+             printError("error (ignored): cannot close lock file on %1%", PathFmt(i.second));

@@ -1,0 +1,7 @@
+/target
+/mutants/*.so
+/mutants/*.cc
+/reproductions/full_disk
+/reproductions/shared_guard
+/reproductions/temporary_directory
+/reproductions/upload_timeout

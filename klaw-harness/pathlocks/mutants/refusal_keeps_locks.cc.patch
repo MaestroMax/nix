@@ -1,0 +1,10 @@
+--- a/src/libstore/unix/pathlocks.cc
++++ b/src/libstore/unix/pathlocks.cc
+@@ -101,7 +101,6 @@
+                 } else {
+                     /* Failed to lock this path; release all other
+                        locks. */
+-                    unlock();
+                     return false;
+                 }
+             }

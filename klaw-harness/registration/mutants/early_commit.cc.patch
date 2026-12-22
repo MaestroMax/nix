@@ -1,0 +1,13 @@
+--- a/src/libstore/local-store.cc
++++ b/src/libstore/local-store.cc
+@@ -1008,6 +1008,10 @@
+             paths.insert(i.path);
+         }
+ 
++        txn.commit();
++        state->db.exec("begin;");
++        txn.active = true;
++
+         for (auto & [_, i] : infos) {
+             auto referrer = queryValidPathId(*state, i.path);
+             for (auto & j : i.references)

@@ -1,0 +1,11 @@
+--- a/src/libstore/local-store.cc
++++ b/src/libstore/local-store.cc
+@@ -1423,7 +1423,7 @@
+         if (isValidPath_(*state, path)) {
+             StorePathSet referrers;
+             queryReferrers(*state, path, referrers);
+-            referrers.erase(path); /* ignore self-references */
++            
+             if (!referrers.empty())
+                 throw PathInUse(
+                     "cannot delete path '%s' because it is in use by %s",

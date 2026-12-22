@@ -1,0 +1,63 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1278,6 +1278,14 @@
+     v = this->v;
+ }
+ 
++//VC: one compile, several mutations: the MUTATION environment variable picks one
++static bool mutation(std::string_view name)
++{
++    static const char * chosen = getenv("MUTATION");
++    static const std::string_view picked = chosen ? chosen : "";
++    return picked == name;
++}
++
+ Env * ExprAttrs::buildInheritFromEnv(EvalState & state, Env & up)
+ {
+     Env & inheritEnv = state.mem.allocEnv(inheritFromExprs->size());
+@@ -1313,7 +1321,7 @@
+         Displacement displ = 0;
+         for (auto & i : *attrs) {
+             Value * vAttr;
+-            if (hasOverrides && i.second.kind != AttrDef::Kind::Inherited) {
++            if (hasOverrides && !mutation("early-alias") && i.second.kind != AttrDef::Kind::Inherited) {
+                 vAttr = state.allocValue();
+                 mkThunk(*vAttr, *i.second.chooseByKind(&env2, &env, inheritEnv), i.second.e);
+             } else
+@@ -1341,11 +1349,11 @@
+                 AttrDefs::iterator j = attrs->find(i.name);
+                 if (j != attrs->end()) {
+                     (*bindings.bindings)[j->second.displ] = i;
+-                    env2.values[j->second.displ] = i.value;
++                    if (!mutation("stale-environment")) env2.values[j->second.displ] = i.value;
+                 } else
+                     bindings.push_back(i);
+             }
+-            sort = true;
++            sort = !mutation("no-final-sort");
+         }
+     }
+ 
+@@ -1365,7 +1373,7 @@
+             continue;
+         state.forceStringNoCtx(nameVal, i.pos, "while evaluating the name of a dynamic attribute");
+         auto nameSym = state.symbols.create(nameVal.string_view());
+-        if (sort)
++        if (sort && !mutation("no-sort-before-lookup") && !mutation("sorted-insertion"))
+             // FIXME: inefficient
+             bindings.bindings->sort();
+         if (auto j = bindings.bindings->get(nameSym))
+@@ -1379,7 +1387,12 @@
+         i.valueExpr->setName(nameSym);
+         /* Keep sorted order so find can catch duplicates */
+         bindings.insert(nameSym, i.valueExpr->maybeThunk(state, *dynamicEnv), i.pos);
+-        sort = true;
++        if (mutation("sorted-insertion")) {
++            Attr * last = &(*bindings.bindings)[bindings.bindings->size() - 1];
++            Attr * first = &(*bindings.bindings)[0];
++            std::rotate(std::upper_bound(first, last, *last), last, last + 1);
++        } else
++            sort = true;
+     }
+ 
+     /* FIXME: Currently we can't track the positions of empty bindings. A way

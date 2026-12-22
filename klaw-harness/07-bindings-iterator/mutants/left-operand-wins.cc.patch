@@ -1,0 +1,11 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -2028,7 +2028,7 @@
+ 
+     while (i != bindings1.end() && j != bindings2.end()) {
+         if (i->name == j->name) {
+-            attrs.insert(*j);
++            attrs.insert(*i);
+             ++i;
+             ++j;
+         } else if (i->name < j->name) {

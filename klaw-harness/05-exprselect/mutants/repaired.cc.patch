@@ -1,0 +1,20 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1448,7 +1448,8 @@
+         else
+             first = false;
+         try {
+-            out << state.symbols[getName(i, state, env)];
++            if (!i.symbol) { out << "\"${"; i.expr->show(state.symbols, out); out << "}\""; continue; }
++            out << state.symbols[i.symbol];
+         } catch (Error & e) {
+             assert(!i.symbol);
+             out << "\"${";
+@@ -1542,6 +1543,7 @@
+     } else {
+         ExprSelect init(*this);
+         init.nAttrPath--;
++        init.def = nullptr;
+         init.eval(state, env, vTmp);
+     }
+     attrs = vTmp;

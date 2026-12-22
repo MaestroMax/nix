@@ -1,0 +1,10 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1811,6 +1811,7 @@
+                 .debugThrow();
+     }
+ 
++    fun = vCur;
+     vRes = vCur;
+ }
+ 

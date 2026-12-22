@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/parser-state.hh
++++ b/src/libexpr/include/nix/expr/parser-state.hh
+@@ -315,7 +315,7 @@
+             {.msg = HintFmt("duplicate formal function argument '%1%'", symbols[duplicate->first]),
+              .pos = positions[duplicate->second]});
+ 
+-    if (arg && formals.has(arg))
++    if (false)
+         throw ParseError(
+             {.msg = HintFmt("duplicate formal function argument '%1%'", symbols[arg]), .pos = positions[pos]});
+ }

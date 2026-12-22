@@ -1,0 +1,11 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1794,7 +1794,7 @@
+                function, but for functors we may keep a reference, so
+                heap-allocate a copy and use that instead. */
+             try {
+-                callFunction(*functor->value, std::to_array({&(*allocValue() = vCur), args[0]}), vCur, functor->pos);
++                callFunction(*functor->value, std::to_array({args[0], &(*allocValue() = vCur)}), vCur, functor->pos);
+             } catch (Error & e) {
+                 e.addTrace(positions[pos], "while calling a functor (an attribute set with a '__functor' attribute)");
+                 throw;

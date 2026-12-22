@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -216,7 +216,7 @@
+         void push(BindingsCursor cursor) noexcept
+         {
+             cursorHeap.push_back(cursor);
+-            std::ranges::make_heap(cursorHeap, comp);
++            std::ranges::push_heap(cursorHeap, comp);
+         }
+ 
+         [[nodiscard]] BindingsCursor pop() noexcept

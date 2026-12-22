@@ -1,0 +1,13 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1486,7 +1486,9 @@
+             auto name = getName(i, state, env);
+             if (def) {
+                 state.forceValue(*vAttrs, pos);
+-                if (vAttrs->type() != nAttrs || !(j = vAttrs->attrs()->get(name))) {
++                if (vAttrs->type() != nAttrs)
++                    state.forceAttrs(*vAttrs, pos, "");
++                if (!(j = vAttrs->attrs()->get(name))) {
+                     def->eval(state, env, v);
+                     return;
+                 }

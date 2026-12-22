@@ -1,0 +1,10 @@
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -557,7 +557,6 @@
+     const Bindings * finish()
+     {
+         bindings->sort();
+-        finishSizeIfNecessary();
+         return bindings;
+     }
+ 

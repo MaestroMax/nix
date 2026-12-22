@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -370,7 +370,7 @@
+             const Attr * maybeAttr = getInChunk(*currentChunk);
+             if (maybeAttr)
+                 return maybeAttr;
+-            currentChunk = currentChunk->baseLayer;
++            break;
+         }
+ 
+         return nullptr;

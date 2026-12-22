@@ -1,0 +1,62 @@
+# Findings so far
+
+Paused on 2026-12-22 at the user's request. nix commit ba515bd, compared with release 2.34.6. No nix source was changed.
+"Reproduced" means run again separately from the agent that reported it. Upstream issues were not searched thoroughly.
+
+## Reproduced
+
+All of these also happen in 2.34.6 unless noted.
+
+| Where | Problem | Smallest input |
+|---|---|---|
+| `libexpr/eval.cc:1451` | Building an error message evaluates `${...}` names again: exponential time, or a hang instead of "max-call-depth exceeded". Commit 8c4d12e added more cases, so 2.34.6 is only partly affected | `let f = n: { }.${f n}; in f 0` |
+| `libstore/build/derivation-builder-impl.cc:543` | A floating content-addressed build waits forever for a lock held by its own process (needs `ca-derivations`, `-j2`) | `verification/path-locks.py` |
+| `libstore/unix/pathlocks.cc:90` | Endless loop that ignores SIGINT and SIGTERM when the lock file is not empty | `nix-env -p ./flake --delete-generations old` beside a `flake.lock` |
+| `libstore/unix/pathlocks.cc:100` | The result of a blocking `lockFile` is ignored, so a stray SIGUSR1 continues without the lock | `verification/path-locks.py` |
+| `libexpr/eval.cc:514`, `:583`, `primops.cc:5322` | The `builtins` table has 128 slots and additions are not checked; plugins write past the end (tested on this commit only) | `verification/builtins-overflow-plugin.cc` with 11 builtins and `--impure` |
+| `libexpr/eval.cc:756`, `:703` | `--debugger` segfaults when a `with` subject is evaluated but not a set | `with 1; builtins.break 0` |
+| `libexpr/eval.cc:958` | `--debugger` uses the wrong scope after an undefined variable: wrong value or segfault | `with { }; let p = 11; in nosuchname`, then `p` |
+| `libexpr/eval.cc:748` | `--debugger` lets `with` shadow `let`, so it shows a value the program does not use | `verification/debugger.py` |
+| `libexpr/eval-error.cc:49` | Each caught `assert` failure leaves a debug trace behind, about 580 bytes | 300,000 times `tryEval (assert false; 0)` |
+| `libcmd/repl.cc:623` | `:doc { }.foo or 1` aborts the repl | as shown |
+| `libexpr/eval.cc:1543` | `:doc { }.a.b or 1` treats the default as the set that contains `b` | as shown |
+| `libexpr/lexer.l:345` | A NUL between tokens silently ends the file | `1 <NUL> garbage` |
+| `libexpr/lexer.l:58` | Backslash and NUL gets a NUL into a string and into the `.drv` | `"a\<NUL>b"` |
+| `libexpr/lexer.l:209` | Indented strings are not un-indented in files with CRLF line endings | `verification/lexer.py` |
+| `libexpr/lexer.l:297`, `:308` | Wrong error column when a path ends the file | `{ a = ./foo` |
+| `libexpr/lexer.l:170` | Subnormal float literals are rejected; may be intended | `1.0e-310` |
+| `nix/nix-build/nix-build.cc:336` | `nix-shell --arg inNixShell false` is ignored and the argument appears twice | as shown |
+| `libexpr/primops.cc:233` | Importing a `.drv` with an output named `outputs` fails | `outputs = [ "out" "outputs" ]` |
+| `libexpr/eval.cc:1379` | A function from a dynamic attribute takes the name of the latest one, so errors name the wrong function | see 10-exprattrs |
+| `libexpr/eval.cc:1335` | `__overrides`: `b = a` gives the old value, `b = a + 0` the new one; undocumented legacy feature | see 10-exprattrs |
+
+Speed, reproduced: lexing long runs without spaces is quadratic (20,000 terms of `1+1+1...`: 5.5 s, against 0.05 s with spaces);
+many dynamic attributes in one set are slow (16,000: 1.1 s, against 0.03 s); lookups of missing names stay in the symbol table
+(one million: about 45 MB). None matters much for the profiled NixOS run.
+
+## Reported by an agent, not reproduced yet
+
+- Path locks: upload lock timeout in `build-remote.cc:309` never fires; two holders after a failed marker write (`pathlocks.cc:32`);
+  threads sharing one descriptor in `gc.cc:105`, so that garbage collection can delete a protected path; temporary directory race in
+  `gc.cc:567`; endless directory creation without file descriptors in `local-store.cc:1406`.
+- `--debugger` stops on names that are never needed (`eval.cc:1480`).
+- Signed overflow in `lexer-helpers.cc:24`; position table past 4 GiB in `pos-table.hh:98`; `string_char` grammar in the manual.
+- `BindingsBuilder::alloc` lacks the capacity check that `insert` has (`attr-set.cc:28`); no caller in nix reaches it.
+- `ChunkedVector::add` counts an element before constructing it (`chunked-vector.hh:113`); harmless today.
+- C API: inserting an attribute name twice gives a set with duplicates; the header does not forbid it.
+- Branchless search in `Bindings::get`: estimated 0.3% of the run.
+
+## State of each part
+
+| Directory | Target | State |
+|---|---|---|
+| 02, 03, 05, 06, 08, 10 | ExprVar, yylex, ExprSelect, SymbolTable, Bindings::get, ExprAttrs | finished; core behaviour passed its models |
+| 01, 04, 07, 09, 11 | parse, callFunction, Bindings::iterator, ExprCall, derivationStrict | stopped midway; code is unreviewed and nothing in it is a result |
+| remote | path locks | finished |
+| remote | 9 other bug targets and 10 speed targets | paused or not started |
+
+## Using the saved directories
+
+Run `../kx cargo run` inside a directory after `bootstrap.sh`. Mutated nix sources are stored as patches: `./restore-mutants.sh 05-exprselect`
+rebuilds them. Generated inputs, logs and binaries were left out. Some helper scripts in 01, 03, 04, 08 and 10 still contain the
+scratch path of the first machine and need `S` or `KLAW_WORK` adjusted. The `verification` scripts take a work directory and two nix binaries.

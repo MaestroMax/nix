@@ -1,0 +1,39 @@
+--- a/src/libexpr/lexer.l
++++ b/src/libexpr/lexer.l
+@@ -56,6 +56,7 @@
+         noNullByte &= c != '\0';
+         if (c == '\\') {
+             c = s[i++];
++            noNullByte &= c != '\0';
+             if (c == 'n') *t = '\n';
+             else if (c == 'r') *t = '\r';
+             else if (c == 't') *t = '\t';
+@@ -293,8 +294,11 @@
+   yylval->emplace<StringToken>(yytext, (size_t) yyleng);
+   return STR;
+ }
+-<INPATH>{ANY} |
+ <INPATH><<EOF>> {
++  POP_STATE();
++  return PATH_END;
++}
++<INPATH>{ANY} {
+   /* if we encounter a non-path character we inform the parser that the path has
+      ended with a PATH_END token and re-parse this character in the default
+      context (it may be ')', ';', or something of that sort) */
+@@ -304,8 +308,14 @@
+   return PATH_END;
+ }
+ 
+-<INPATH_SLASH>{ANY} |
+ <INPATH_SLASH><<EOF>> {
++  yylloc->beginOffset = yylloc->endOffset;
++  throw ParseError(ErrorInfo{
++      .msg = HintFmt("path has a trailing slash"),
++      .pos = state->positions[CUR_POS],
++  });
++}
++<INPATH_SLASH>{ANY} {
+   throw ParseError(ErrorInfo{
+       .msg = HintFmt("path has a trailing slash"),
+       .pos = state->positions[CUR_POS],

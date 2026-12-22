@@ -1,0 +1,13 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1081,7 +1081,9 @@
+        In that case, ignore it. */
+     if (v) {
+         state.nrAvoided++;
+-        return v;
++        Value * copy = state.allocValue();
++        *copy = *v;
++        return copy;
+     }
+     return Expr::maybeThunk(state, env);
+ }

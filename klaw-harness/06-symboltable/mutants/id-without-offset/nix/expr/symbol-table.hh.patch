@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/symbol-table.hh
++++ b/src/libexpr/include/nix/expr/symbol-table.hh
+@@ -182,7 +182,7 @@
+ 
+     explicit operator Symbol() const noexcept
+     {
+-        return Symbol{s->idx + 1};
++        return Symbol{s->idx};
+     }
+ 
+     struct Hash

@@ -1,0 +1,10 @@
+--- a/src/libexpr/nixexpr.cc
++++ b/src/libexpr/nixexpr.cc
+@@ -328,6 +328,7 @@
+         if (curEnv->isWith) {
+             if (withLevel == -1)
+                 withLevel = level;
++            break;
+         } else {
+             auto i = curEnv->find(name);
+             if (i != curEnv->vars.end()) {

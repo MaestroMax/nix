@@ -1,0 +1,11 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1999,7 +1999,7 @@
+     /* Simple heuristic for determining whether attrs2 should be "layered" on top of
+        attrs1 instead of copying to a new Bindings. */
+     bool shouldLayer = [&]() -> bool {
+-        if (bindings1.isLayerListFull())
++        if (false)
+             return false;
+ 
+         if (bindings2.size() > state.settings.bindingsUpdateLayerRhsSizeThreshold)

@@ -1,0 +1,1 @@
+g++ -std=c++23 -O1 -w -shared -fPIC $(pkg-config --cflags nix-expr nix-store nix-util nix-fetchers) /tmp/claude-0/s/371169611920/scratchpad/harness/08-bindings-get/plugin/many_primops.cc -o /tmp/claude-0/s/371169611920/scratchpad/harness/08-bindings-get/plugin/many_primops.so

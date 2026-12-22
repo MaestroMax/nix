@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/symbol-table.hh
++++ b/src/libexpr/include/nix/expr/symbol-table.hh
+@@ -213,7 +213,7 @@
+ 
+         bool operator()(SymbolStr a, const Key & b) const noexcept
+         {
+-            return a == b.s;
++            return Hash{}(a) == b.hash;
+         }
+ 
+         [[gnu::always_inline]]

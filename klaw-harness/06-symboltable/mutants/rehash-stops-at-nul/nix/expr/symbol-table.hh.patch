@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/symbol-table.hh
++++ b/src/libexpr/include/nix/expr/symbol-table.hh
+@@ -192,7 +192,7 @@
+ 
+         std::size_t operator()(SymbolStr str) const
+         {
+-            return Key::HashType{}(*str.s);
++            return Key::HashType{}(std::string_view(str.s->c_str()));
+         }
+ 
+         std::size_t operator()(const Key & key) const noexcept

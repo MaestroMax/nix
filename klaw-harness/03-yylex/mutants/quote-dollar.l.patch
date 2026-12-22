@@ -1,0 +1,11 @@
+--- a/src/libexpr/lexer.l
++++ b/src/libexpr/lexer.l
+@@ -207,7 +207,7 @@
+               }
+ 
+ \'\'(\ *\n)?     { PUSH_STATE(IND_STRING); return IND_STRING_OPEN; }
+-<IND_STRING>([^\$\']|\$[^\{\']|\'[^\'\$])+ {
++<IND_STRING>([^\$\']|\$[^\{\']|\'[^\'])+ {
+                    yylval->emplace<StringToken>(yytext, (size_t) yyleng, true);
+                    forceNoNullByte(yylval->as<StringToken>(), [&]() { return state->positions[CUR_POS]; });
+                    return IND_STR;

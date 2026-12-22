@@ -1,0 +1,11 @@
+--- a/src/libutil/include/nix/util/chunked-vector.hh
++++ b/src/libutil/include/nix/util/chunked-vector.hh
+@@ -111,7 +111,7 @@
+     std::pair<T &, uint32_t> add(Args &&... args)
+     {
+         /* Get some unique index. Doesn't need any synchronises-with relation. */
+-        const auto idx = size_.fetch_add(1, std::memory_order_relaxed);
++        const auto idx = size_.load(std::memory_order_relaxed); size_.store(idx + 1, std::memory_order_relaxed);
+         auto * chunk = ensureChunk(idx / ChunkSize);
+         auto * p = new (&chunk[idx % ChunkSize]) T(std::forward<Args>(args)...);
+         return {*p, idx};

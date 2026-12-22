@@ -1,0 +1,20 @@
+[package]
+name = "nixklaw"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+klaw = "=0.6.0"
+cxx = "1"
+
+[build-dependencies]
+cxx-build = "1"
+pkg-config = "0.3"
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+debug-assertions = true

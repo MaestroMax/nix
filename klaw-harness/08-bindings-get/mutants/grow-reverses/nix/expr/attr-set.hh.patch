@@ -1,0 +1,13 @@
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -574,8 +574,8 @@
+ 
+     void grow(BindingsBuilder newBindings)
+     {
+-        for (auto & i : *bindings)
+-            newBindings.push_back(i);
++        for (size_t n = bindings->numAttrs; n-- > 0;)
++            newBindings.push_back(bindings->attrs[n]);
+         std::swap(*this, newBindings);
+     }
+ 

@@ -1,0 +1,10 @@
+--- a/src/libexpr/include/nix/expr/parser-state.hh
++++ b/src/libexpr/include/nix/expr/parser-state.hh
+@@ -268,7 +268,6 @@
+                 if (ad.second.kind == ExprAttrs::AttrDef::Kind::InheritedFrom) {
+                     auto & sel = dynamic_cast<ExprSelect &>(*ad.second.e);
+                     auto & from = dynamic_cast<ExprInheritFrom &>(*sel.e);
+-                    from.displ += jAttrs->inheritFromExprs->size();
+                 }
+                 attrPath.emplace_back(AttrName(ad.first));
+                 addAttr(jAttrs, attrPath, ad.first, std::move(ad.second));

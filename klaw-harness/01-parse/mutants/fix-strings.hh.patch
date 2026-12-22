@@ -1,0 +1,16 @@
+--- a/src/libexpr/include/nix/expr/parser-state.hh
++++ b/src/libexpr/include/nix/expr/parser-state.hh
+@@ -375,6 +375,13 @@
+         es2.emplace_back(i->first, e);
+     };
+     const auto trimString = [&](const StringToken & t) {
++        //VC: escapes are content, exactly as in the first pass
++        if (!t.hasIndentation) {
++            atStartOfLine = false;
++            curDropped = 0;
++            es2.emplace_back(i->first, exprs.add<ExprString>(exprs.alloc, t));
++            return;
++        }
+         std::string s2;
+         for (size_t j = 0; j < t.l; ++j) {
+             if (atStartOfLine) {

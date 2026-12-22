@@ -1,0 +1,10 @@
+--- a/src/libexpr/lexer.l
++++ b/src/libexpr/lexer.l
+@@ -300,7 +300,6 @@
+      context (it may be ')', ';', or something of that sort) */
+   POP_STATE();
+   yyless(0);
+-  yylloc->unstash();
+   return PATH_END;
+ }
+ 

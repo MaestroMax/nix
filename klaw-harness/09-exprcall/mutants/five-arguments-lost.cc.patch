@@ -1,0 +1,11 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1830,7 +1830,7 @@
+     // This excluded attrset lambdas (`{...}:`). Contributions of mixed lambdas appears insignificant at ~150 total.
+     SmallValueVector<4> vArgs(args->size());
+     for (size_t i = 0; i < args->size(); ++i)
+-        vArgs[i] = (*args)[i]->maybeThunk(state, env);
++        vArgs[i] = (*args)[i < 4 ? i : 3]->maybeThunk(state, env);
+ 
+     state.callFunction(vFun, vArgs, v, pos);
+ }

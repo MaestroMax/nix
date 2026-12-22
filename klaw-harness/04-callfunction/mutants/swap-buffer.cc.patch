@@ -1,0 +1,14 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1760,9 +1760,9 @@
+                    the previous and new arguments. */
+ 
+                 Value * vArgs[maxPrimOpArity];
+-                auto n = argsDone;
++                size_t n = 0;
+                 for (Value * arg = &vCur; arg->isPrimOpApp(); arg = arg->primOpApp().left)
+-                    vArgs[--n] = arg->primOpApp().right;
++                    vArgs[n++] = arg->primOpApp().right;
+ 
+                 for (size_t i = 0; i < argsLeft; ++i)
+                     vArgs[argsDone + i] = args[i];

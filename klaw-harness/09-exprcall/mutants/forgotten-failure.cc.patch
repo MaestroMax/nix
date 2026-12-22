@@ -1,0 +1,10 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -2280,7 +2280,6 @@
+     if (recovery) {
+         recovery->mkThunk(env, expr);
+     }
+-    v.mkFailed(e, recovery);
+ }
+ 
+ [[gnu::noinline]]

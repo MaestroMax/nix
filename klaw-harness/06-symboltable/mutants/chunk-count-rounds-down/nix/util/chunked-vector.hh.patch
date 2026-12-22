@@ -1,0 +1,11 @@
+--- a/src/libutil/include/nix/util/chunked-vector.hh
++++ b/src/libutil/include/nix/util/chunked-vector.hh
+@@ -74,7 +74,7 @@
+ 
+     std::size_t numActiveChunks() const noexcept
+     {
+-        return (size_.load(std::memory_order_relaxed) + ChunkSize - 1) / ChunkSize;
++        return size_.load(std::memory_order_relaxed) / ChunkSize;
+     }
+ 
+ public:

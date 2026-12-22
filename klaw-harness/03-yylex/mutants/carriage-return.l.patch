@@ -1,0 +1,11 @@
+--- a/src/libexpr/lexer.l
++++ b/src/libexpr/lexer.l
+@@ -64,7 +64,7 @@
+         else if (c == '\r') {
+             /* Normalise CR and CR/LF into LF. */
+             *t = '\n';
+-            if (s[i] == '\n') i++; /* cr/lf */
++            
+         }
+         else *t = c;
+     }

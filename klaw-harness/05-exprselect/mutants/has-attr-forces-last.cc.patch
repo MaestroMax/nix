@@ -1,0 +1,10 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1567,6 +1567,7 @@
+         }
+     }
+ 
++    state.forceValue(*vAttrs, getPos());
+     v.mkBool(true);
+ }
+ 

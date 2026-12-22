@@ -1,0 +1,13 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -2296,9 +2296,7 @@
+         recovery = allocValue();
+     } catch (...) {
+     }
+-    if (recovery) {
+-        *recovery = savedApp;
+-    }
++    recovery = nullptr;
+     v.mkFailed(e, recovery);
+ }
+ 

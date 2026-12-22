@@ -1,0 +1,11 @@
+--- a/src/libexpr/lexer.l
++++ b/src/libexpr/lexer.l
+@@ -189,7 +189,7 @@
+ 
+ \"          { PUSH_STATE(STRING); return '"'; }
+ <STRING>([^\$\"\\]|\$[^\{\"\\]|\\{ANY}|\$\\{ANY})*\$/\" |
+-<STRING>([^\$\"\\]|\$[^\{\"\\]|\\{ANY}|\$\\{ANY})+ {
++<STRING>([^\$\"\\]|\$[^\{\"\\\$]|\\{ANY}|\$\\{ANY})+ {
+                 /* It is impossible to match strings ending with '$' with one
+                    regex because trailing contexts are only valid at the end
+                    of a rule. (A sane but undocumented limitation.) */

@@ -1,0 +1,13 @@
+--- a/src/libexpr/include/nix/expr/parser-state.hh
++++ b/src/libexpr/include/nix/expr/parser-state.hh
+@@ -348,8 +348,8 @@
+                 if (str->p[j] == ' ')
+                     curIndent++;
+                 else if (str->p[j] == '\n') {
+-                    /* Empty line, doesn't influence minimum
+-                       indentation. */
++                    if (curIndent < minIndent)
++                        minIndent = curIndent;
+                     curIndent = 0;
+                 } else {
+                     atStartOfLine = false;

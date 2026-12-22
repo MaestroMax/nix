@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -530,7 +530,7 @@
+ 
+     void push_back(const Attr & attr)
+     {
+-        assert(bindings->numAttrs < capacity_);
++        assert(bindings->numAttrs <= capacity_);
+         bindings->push_back(attr);
+     }
+ 

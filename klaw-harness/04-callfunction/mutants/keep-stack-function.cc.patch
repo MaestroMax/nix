@@ -1,0 +1,13 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1593,8 +1593,8 @@
+     Value vCur(fun);
+ 
+     auto makeAppChain = [&]() {
+-        for (auto arg : args) {
+-            auto fun2 = allocValue();
++        for (auto & arg : args) {
++            auto fun2 = &arg == args.data() ? &fun : allocValue();
+             *fun2 = vCur;
+             vCur.mkPrimOpApp(fun2, arg);
+         }

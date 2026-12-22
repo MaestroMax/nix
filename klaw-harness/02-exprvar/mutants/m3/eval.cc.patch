@@ -1,0 +1,13 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -957,9 +957,9 @@
+                 .atPos(var.pos)
+                 .withFrame(*env, var)
+                 .debugThrow();
++        fromWith = fromWith->parentWith;
+         for (size_t l = fromWith->prevWith; l; --l, env = env->up)
+             ;
+-        fromWith = fromWith->parentWith;
+     }
+ }
+ 

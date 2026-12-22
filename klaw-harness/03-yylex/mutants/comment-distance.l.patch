@@ -1,0 +1,11 @@
+--- a/src/libexpr/lexer.l
++++ b/src/libexpr/lexer.l
+@@ -340,7 +340,7 @@
+ %}
+ [ \t\r\n]+    /* eat up whitespace */ { yyget_extra(yyscanner)->docCommentDistance--; }
+ \#[^\r\n]*    /* single-line comments */ { yyget_extra(yyscanner)->docCommentDistance--; }
+-\/\*([^*]|\*+[^*/])*\*+\/  /* long comments */ { yyget_extra(yyscanner)->docCommentDistance--; }
++\/\*([^*]|\*+[^*/])*\*+\/  /* long comments */ { }
+ 
+ {ANY}       {
+               /* Don't return a negative number, as this will cause

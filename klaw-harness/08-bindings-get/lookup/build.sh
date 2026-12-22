@@ -1,0 +1,1 @@
+g++ -std=c++23 -O3 -w -shared -fPIC -I/tmp/claude-0/s/371169611920/scratchpad/harness/08-bindings-get/lookup/statistics $(pkg-config --cflags nix-expr nix-store nix-util nix-fetchers) /tmp/claude-0/s/371169611920/scratchpad/harness/08-bindings-get/lookup/statistics.cc -o /tmp/claude-0/s/371169611920/scratchpad/harness/08-bindings-get/lookup/statistics.so

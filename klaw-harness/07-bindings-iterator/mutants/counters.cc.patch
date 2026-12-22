@@ -1,0 +1,86 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1980,9 +1980,45 @@
+         || state.evalBool(env, e2, "in the right operand of '->'"));
+ }
+ 
++template<auto Member>
++struct RevealLayerCount
++{
++    friend uint32_t reveal_layer_count(const Bindings & bindings)
++    {
++        return bindings.*Member;
++    }
++};
++uint32_t reveal_layer_count(const Bindings & bindings);
++template struct RevealLayerCount<&Bindings::numLayers>;
++
++//VC: workload counters for ExprOpUpdate, printed at exit
++struct UpdateCounters
++{
++    uint64_t calls = 0, left_empty = 0, right_empty = 0, layered = 0, copied_full = 0, copied_right_large = 0;
++    uint64_t elements_layered = 0, elements_full = 0, elements_right_large = 0;
++    uint64_t full_top_elements = 0;
++    uint64_t left_layers[9] = {}, right_layers[9] = {};
++    uint64_t left_elements[9] = {}, right_elements[9] = {};
++    uint64_t full_size_histogram[24] = {};
++    uint64_t full_size_elements[24] = {};
++    ~UpdateCounters()
++    {
++        fprintf(stderr, "calls %lu left_empty %lu right_empty %lu\nlayered %lu elements %lu\ncopied because full %lu elements %lu\ncopied because right large %lu elements %lu\n",
++            calls, left_empty, right_empty, layered, elements_layered, copied_full, elements_full, copied_right_large, elements_right_large);
++        for (int i = 1; i < 9; i++)
++            fprintf(stderr, "copy path layers %d: left %lu (%lu elements) right %lu (%lu elements)\n", i, left_layers[i], left_elements[i], right_layers[i], right_elements[i]);
++        for (int i = 0; i < 24; i++)
++            if (full_size_histogram[i]) fprintf(stderr, "full copies with result size < 2^%d: %lu (%lu elements)\n", i, full_size_histogram[i], full_size_elements[i]);
++    }
++};
++static UpdateCounters update_counters;
++
+ void ExprOpUpdate::eval(EvalState & state, Value & v, Value & v1, Value & v2)
+ {
+     state.nrOpUpdates++;
++    update_counters.calls++;
++    if (v1.attrs()->empty()) update_counters.left_empty++;
++    else if (v2.attrs()->empty()) update_counters.right_empty++;
+ 
+     const Bindings & bindings1 = *v1.attrs();
+     if (bindings1.empty()) {
+@@ -2016,10 +2052,20 @@
+         v.mkAttrs(attrs.alreadySorted());
+ 
+         state.nrOpUpdateValuesCopied += bindings2.size();
++        update_counters.layered++;
++        update_counters.elements_layered += bindings2.size();
+         return;
+     }
+ 
+     auto attrs = state.buildBindings(bindings1.size() + bindings2.size());
++    bool because_full = bindings1.isLayerListFull();
++    {
++        auto left = reveal_layer_count(bindings1), right = reveal_layer_count(bindings2);
++        update_counters.left_layers[left]++;
++        update_counters.right_layers[right]++;
++        update_counters.left_elements[left] += bindings1.size();
++        update_counters.right_elements[right] += bindings2.size();
++    }
+ 
+     /* Merge the sets, preferring values from the second set.  Make
+        sure to keep the resulting vector in sorted order. */
+@@ -2053,6 +2099,16 @@
+     v.mkAttrs(attrs.alreadySorted());
+ 
+     state.nrOpUpdateValuesCopied += v.attrs()->size();
++    if (because_full) {
++        update_counters.copied_full++;
++        update_counters.elements_full += v.attrs()->size();
++        auto bucket = std::bit_width(v.attrs()->size());
++        update_counters.full_size_histogram[bucket]++;
++        update_counters.full_size_elements[bucket] += v.attrs()->size();
++    } else {
++        update_counters.copied_right_large++;
++        update_counters.elements_right_large += v.attrs()->size();
++    }
+ }
+ 
+ void ExprOpUpdate::eval(EvalState & state, Env & env, Value & v)

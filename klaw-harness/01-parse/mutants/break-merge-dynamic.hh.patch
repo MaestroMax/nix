@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/parser-state.hh
++++ b/src/libexpr/include/nix/expr/parser-state.hh
+@@ -278,7 +278,7 @@
+             jAttrs->dynamicAttrs->insert(
+                 jAttrs->dynamicAttrs->end(),
+                 std::make_move_iterator(ae->dynamicAttrs->begin()),
+-                std::make_move_iterator(ae->dynamicAttrs->end()));
++                std::make_move_iterator(ae->dynamicAttrs->begin()));
+             ae->dynamicAttrs->clear();
+             if (ae->inheritFromExprs) {
+                 jAttrs->inheritFromExprs->insert(

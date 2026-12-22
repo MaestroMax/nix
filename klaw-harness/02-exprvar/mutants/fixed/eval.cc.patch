@@ -1,0 +1,38 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -753,10 +753,15 @@
+     if (env.up && se.up) {
+         mapStaticEnvBindings(st, *se.up, *env.up, vm);
+ 
+-        if (se.isWith && !env.values[0]->isThunk()) {
++        if (se.isWith && env.values[0]->type() == nAttrs) {
+             // add 'with' bindings.
+-            for (auto & j : *env.values[0]->attrs())
+-                vm.insert_or_assign(std::string(st[j.name]), j.value);
++            for (auto & j : *env.values[0]->attrs()) {
++                bool is_lexical = false;
++                for (auto * outer = se.up.get(); outer && !is_lexical; outer = outer->up.get())
++                    is_lexical = !outer->isWith && outer->find(j.name) != outer->vars.end();
++                if (!is_lexical)
++                    vm.insert_or_assign(std::string(st[j.name]), j.value);
++            }
+         } else {
+             // iterate through staticenv bindings and add them.
+             for (auto & i : se.vars)
+@@ -932,6 +937,7 @@
+ 
+ [[gnu::always_inline]] inline Value * EvalState::lookupVar(Env * env, const ExprVar & var, bool noEval)
+ {
++    auto * innermost_env = env;
+     for (auto l = var.level; l; --l, env = env->up)
+         ;
+ 
+@@ -955,7 +961,7 @@
+         if (!fromWith->parentWith) [[unlikely]]
+             error<UndefinedVarError>("undefined variable '%1%'", symbols[var.name])
+                 .atPos(var.pos)
+-                .withFrame(*env, var)
++                .withFrame(*innermost_env, var)
+                 .debugThrow();
+         for (size_t l = fromWith->prevWith; l; --l, env = env->up)
+             ;

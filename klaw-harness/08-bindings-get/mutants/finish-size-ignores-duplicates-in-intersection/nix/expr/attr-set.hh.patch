@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -503,7 +503,7 @@
+                 base.end(),
+                 attrs.begin(),
+                 attrs.end(),
+-                boost::make_function_output_iterator([&]([[maybe_unused]] auto && _) { ++duplicates; }));
++                boost::make_function_output_iterator([&]([[maybe_unused]] auto && _) {}));
+         } else {
+             for (const auto & attr : attrs) {
+                 if (base.get(attr.name))

@@ -1,0 +1,26 @@
+--- a/src/libexpr/include/nix/expr/parser-state.hh
++++ b/src/libexpr/include/nix/expr/parser-state.hh
+@@ -2,6 +2,7 @@
+ ///@file
+ 
+ #include <limits>
++#include <set>
+ 
+ #include "nix/expr/eval.hh"
+ #include "nix/expr/value.hh"
+@@ -264,11 +265,14 @@
+         if (jAttrs && ae) {
+             if (ae->inheritFromExprs && !jAttrs->inheritFromExprs)
+                 jAttrs->inheritFromExprs = std::make_unique<std::pmr::vector<Expr *>>();
++            std::set<ExprInheritFrom *> shifted;
+             for (auto & ad : *ae->attrs) {
+                 if (ad.second.kind == ExprAttrs::AttrDef::Kind::InheritedFrom) {
+                     auto & sel = dynamic_cast<ExprSelect &>(*ad.second.e);
+                     auto & from = dynamic_cast<ExprInheritFrom &>(*sel.e);
+-                    from.displ += jAttrs->inheritFromExprs->size();
++                    //VC: names of one clause share a single ExprInheritFrom, so move it only once
++                    if (shifted.insert(&from).second)
++                        from.displ += jAttrs->inheritFromExprs->size();
+                 }
+                 attrPath.emplace_back(AttrName(ad.first));
+                 addAttr(jAttrs, attrPath, ad.first, std::move(ad.second));

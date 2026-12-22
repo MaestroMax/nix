@@ -1,0 +1,12 @@
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -1523,7 +1523,8 @@
+                 state.addErrorTrace(e, attrPos, "from the definition of '%1%'", successPath);
+             }
+         }
+-        // Add main item: the selection site itself (`a.b`), ie the actual access
++        if (!attrPos)
++            throw;
+         state.addErrorTrace(
+             e, getPos(), "while evaluating the attribute '%1%'", showAttrSelectionPath(state, env, getAttrPath()));
+         throw;

@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -334,7 +334,7 @@
+         {
+             iterator tmp = *this;
+             ++*this;
+-            return tmp;
++            return *this;
+         }
+ 
+         bool operator==(const iterator & rhs) const noexcept

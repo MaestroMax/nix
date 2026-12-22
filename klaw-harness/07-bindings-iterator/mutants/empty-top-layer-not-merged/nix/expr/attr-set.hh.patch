@@ -1,0 +1,11 @@
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -262,7 +262,7 @@
+         }
+ 
+         explicit iterator(const Bindings & attrs) noexcept
+-            : doMerge(attrs.baseLayer)
++            : doMerge(attrs.baseLayer && attrs.numAttrs)
+         {
+             auto pushBindings = [this, priority = unsigned{0}](const Bindings & layer) mutable {
+                 auto first = layer.attrs;

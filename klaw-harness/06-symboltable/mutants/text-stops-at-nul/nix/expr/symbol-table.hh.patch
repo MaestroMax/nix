@@ -1,0 +1,13 @@
+--- a/src/libexpr/include/nix/expr/symbol-table.hh
++++ b/src/libexpr/include/nix/expr/symbol-table.hh
+@@ -104,8 +104,8 @@
+ 
+         Key(SymbolValueStore & store, std::string_view s, std::pmr::memory_resource & stringMemory)
+             : store(store)
+-            , s(s)
+-            , hash(HashType{}(s))
++            , s(s.substr(0, s.find('\0')))
++            , hash(HashType{}(s.substr(0, s.find('\0'))))
+             , resource(stringMemory)
+         {
+         }

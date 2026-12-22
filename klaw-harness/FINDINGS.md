@@ -1,6 +1,6 @@
 # Findings so far
 
-Paused on 2026-12-22 at the user's request. nix commit ba515bd, compared with release 2.34.6. No nix source was changed.
+Work in progress, last updated 2026-12-22 09:00 UTC. nix commit ba515bd, compared with release 2.34.6. No nix source was changed.
 "Reproduced" means run again separately from the agent that reported it. Upstream issues were not searched thoroughly.
 
 ## Reproduced
@@ -9,9 +9,10 @@ All of these also happen in 2.34.6 unless noted.
 
 | Where | Problem | Smallest input |
 |---|---|---|
+| `libexpr/include/nix/expr/parser-state.hh:271` | Merging two attribute sets reads the wrong source for `inherit (source) a b;` with two or more names: segfault, or silently a wrong value | `{ x = { inherit ({ p = 1; }) p; }; x = { inherit ({ r = 3; s = 4; }) r s; }; }`, `verification/parser.py` |
 | `libexpr/eval.cc:1451` | Building an error message evaluates `${...}` names again: exponential time, or a hang instead of "max-call-depth exceeded". Commit 8c4d12e added more cases, so 2.34.6 is only partly affected | `let f = n: { }.${f n}; in f 0` |
 | `libstore/build/derivation-builder-impl.cc:543` | A floating content-addressed build waits forever for a lock held by its own process (needs `ca-derivations`, `-j2`) | `verification/path-locks.py` |
-| `libstore/unix/pathlocks.cc:90` | Endless loop that ignores SIGINT and SIGTERM when the lock file is not empty | `nix-env -p ./flake --delete-generations old` beside a `flake.lock` |
+| `libstore/unix/pathlocks.cc:90` | Endless loop that ignores SIGINT and SIGTERM when the lock file is not empty. nix leaves such a file itself when it may not delete its lock file (`pathlocks/reproductions/failed_unlink.sh`) | `nix-env -p ./flake --delete-generations old` beside a `flake.lock` |
 | `libstore/unix/pathlocks.cc:100` | The result of a blocking `lockFile` is ignored, so a stray SIGUSR1 continues without the lock | `verification/path-locks.py` |
 | `libexpr/eval.cc:514`, `:583`, `primops.cc:5322` | The `builtins` table is allocated with 128 slots and `push_back` has no check. A plugin brought it to 129, and later 318, entries without an error, so the extra ones lie past the allocation. No crash seen when repeating it; the agent reported a segfault with 138 extra. Tested on this commit only | `verification/builtins-overflow-plugin.cc` with 11 builtins and `--impure` |
 | `libexpr/eval.cc:756`, `:703` | `--debugger` segfaults when a `with` subject is evaluated but not a set | `with 1; builtins.break 0` |
@@ -23,6 +24,7 @@ All of these also happen in 2.34.6 unless noted.
 | `libexpr/lexer.l:345` | A NUL between tokens silently ends the file | `1 <NUL> garbage` |
 | `libexpr/lexer.l:58` | Backslash and NUL gets a NUL into a string and into the `.drv` | `"a\<NUL>b"` |
 | `libexpr/lexer.l:209` | Indented strings are not un-indented in files with CRLF line endings | `verification/lexer.py` |
+| `libexpr/include/nix/expr/parser-state.hh:377` | In an indented string, spaces right after an escaped newline are dropped | line `a''\n    b` |
 | `libexpr/lexer.l:297`, `:308` | Wrong error column when a path ends the file | `{ a = ./foo` |
 | `libexpr/lexer.l:170` | Subnormal float literals are rejected; may be intended | `1.0e-310` |
 | `nix/nix-build/nix-build.cc:336` | `nix-shell --arg inNixShell false` is ignored and the argument appears twice | as shown |
@@ -50,8 +52,8 @@ many dynamic attributes in one set are slow (16,000: 1.1 s, against 0.03 s); loo
 
 | Directory | Target | State |
 |---|---|---|
-| 02, 03, 05, 06, 08, 10 | ExprVar, yylex, ExprSelect, SymbolTable, Bindings::get, ExprAttrs | finished; core behaviour passed its models |
-| 01, 04, 07, 09, 11 | parse, callFunction, Bindings::iterator, ExprCall, derivationStrict | stopped midway; code is unreviewed and nothing in it is a result |
+| 01, 02, 03, 05, 06, 08, 10 | parse, ExprVar, yylex, ExprSelect, SymbolTable, Bindings::get, ExprAttrs | finished; core behaviour passed its models |
+| 04, 07, 09, 11 | callFunction, Bindings::iterator, ExprCall, derivationStrict | in progress; code is unreviewed and nothing in it is a result |
 | remote | path locks | finished |
 | remote | 9 other bug targets and 10 speed targets | paused or not started |
 

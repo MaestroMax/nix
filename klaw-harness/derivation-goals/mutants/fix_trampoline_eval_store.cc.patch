@@ -1,0 +1,20 @@
+--- a/src/libstore/build/derivation-trampoline-goal.cc
++++ b/src/libstore/build/derivation-trampoline-goal.cc
+@@ -87,7 +87,7 @@
+ 
+             auto drvPath = StorePath::dummy;
+             try {
+-                drvPath = resolveDerivedPath(worker.store, *drvReq);
++                drvPath = resolveDerivedPath(worker.store, *drvReq, &worker.evalStore);
+             } catch (MissingRealisation &) {
+                 return std::nullopt;
+             }
+@@ -115,7 +115,7 @@
+             }});
+     }
+ 
+-    StorePath drvPath = resolveDerivedPath(worker.store, *drvReq);
++    StorePath drvPath = resolveDerivedPath(worker.store, *drvReq, &worker.evalStore);
+ 
+     /* `drvPath' should already be a root, but let's be on the safe
+        side: if the user forgot to make it a root, we wouldn't want

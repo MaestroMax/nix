@@ -1,0 +1,10 @@
+--- a/src/libstore/build/derivation-trampoline-goal.cc
++++ b/src/libstore/build/derivation-trampoline-goal.cc
+@@ -168,6 +168,7 @@
+         g->preserveFailure = true;
+         /* We will finish with it ourselves, as if we were the derivational goal. */
+         concreteDrvGoals.insert(std::move(g));
++        break;
+     }
+ 
+     co_await await(concreteDrvGoals);

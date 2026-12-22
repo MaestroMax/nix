@@ -1,0 +1,11 @@
+--- a/src/libstore/build/worker.cc
++++ b/src/libstore/build/worker.cc
+@@ -112,7 +112,7 @@
+ std::shared_ptr<DerivationBuildingGoal>
+ Worker::makeDerivationBuildingGoal(const StorePath & drvPath, ref<const BasicDerivation> drv, BuildMode buildMode)
+ {
+-    return initGoalIfNeeded(derivationBuildingGoals[drvPath], drvPath, std::move(drv), *this, buildMode);
++    std::weak_ptr<DerivationBuildingGoal> fresh; return initGoalIfNeeded(fresh, drvPath, std::move(drv), *this, buildMode);
+ }
+ 
+ std::shared_ptr<PathSubstitutionGoal>

@@ -1,0 +1,11 @@
+--- a/src/libstore/build/derivation-building-goal.cc
++++ b/src/libstore/build/derivation-building-goal.cc
+@@ -1369,7 +1369,7 @@
+             if (auto real = worker.store.queryRealisation(drvOutput)) {
+                 info.known = {
+                     .path = real->outPath,
+-                    .status = worker.store.isValidPath(real->outPath) ? PathStatus::Valid : PathStatus::Absent,
++                    .status = !worker.store.isValidPath(real->outPath) ? PathStatus::Absent : !checkHash || worker.pathContentsGood(real->outPath) ? PathStatus::Valid : PathStatus::Corrupt,
+                 };
+             } else if (info.known && info.known->isValid()) {
+                 // We know the output because it's a static output of the

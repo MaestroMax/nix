@@ -1,0 +1,11 @@
+--- a/src/libstore/derivation/resolution.cc
++++ b/src/libstore/derivation/resolution.cc
+@@ -102,7 +102,7 @@
+             input.raw());
+ 
+         if (!resolved)
+-            return std::nullopt;
++            continue;
+         resolvedInputs.insert(*resolved);
+     }
+ 

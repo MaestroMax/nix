@@ -1,0 +1,11 @@
+--- a/src/libstore/derivation/resolution.cc
++++ b/src/libstore/derivation/resolution.cc
+@@ -93,7 +93,7 @@
+                            (derivation path that is itself an output of
+                            a derivation), recursively. */
+                         auto placeholder = DownstreamPlaceholder::fromSingleDerivedPathBuilt(built);
+-                        inputRewrites.emplace(placeholder.render(), store.printStorePath(*actualPathOpt));
++                        if (!input.isDynamicDrvOutput()) inputRewrites.emplace(placeholder.render(), store.printStorePath(*actualPathOpt));
+                     }
+ 
+                     return actualPathOpt;

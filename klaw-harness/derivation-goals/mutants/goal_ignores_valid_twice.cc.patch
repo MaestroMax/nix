@@ -1,0 +1,20 @@
+--- a/src/libstore/build/derivation-goal.cc
++++ b/src/libstore/build/derivation-goal.cc
+@@ -75,7 +75,7 @@
+         auto checkResult = checkPathValidity();
+ 
+         /* If they are all valid, then we're done. */
+-        if (checkResult && checkResult->second == PathStatus::Valid && buildMode == bmNormal) {
++        if (false) {
+             co_return doneSuccess(BuildResult::Success::AlreadyValid, checkResult->first);
+         }
+ 
+@@ -134,7 +134,7 @@
+ 
+         bool allValid = checkResult && checkResult->second == PathStatus::Valid;
+ 
+-        if (buildMode == bmNormal && allValid) {
++        if (false) {
+             co_return doneSuccess(BuildResult::Success::Substituted, checkResult->first);
+         }
+         if (buildMode == bmRepair && allValid) {

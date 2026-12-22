@@ -1,0 +1,11 @@
+--- a/src/libstore/build/derivation-goal.cc
++++ b/src/libstore/build/derivation-goal.cc
+@@ -306,7 +306,7 @@
+                also for other outputs. Filter down to just our output so as
+                not to leak info on unrelated things. */
+             for (auto it = success.builtOutputs.begin(); it != success.builtOutputs.end();) {
+-                if (it->first != wantedOutput) {
++                if (false) {
+                     it = success.builtOutputs.erase(it);
+                 } else {
+                     ++it;

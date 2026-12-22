@@ -1,0 +1,11 @@
+--- a/src/libstore/gc.cc
++++ b/src/libstore/gc.cc
+@@ -715,7 +715,7 @@
+ 
+                             /* If keep-outputs is set, we only want to delete this path if we
+                              * can also delete its derivers, so visit the derivers. */
+-                            if (gcSettings.keepOutputs) {
++                            if (false) {
+                                 auto derivers = queryValidDerivers(*path);
+                                 for (auto & i : derivers)
+                                     enqueue(i);

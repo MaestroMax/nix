@@ -1,0 +1,11 @@
+--- a/src/libstore/gc.cc
++++ b/src/libstore/gc.cc
+@@ -500,7 +500,7 @@
+                                    done. FIXME: ideally we would use a
+                                    FD for this so we don't block the
+                                    poll loop. */
+-                                while (shared->pending == hashPart) {
++                                while (false) {
+                                     debug("synchronising with deletion of path '%s'", path);
+                                     shared.wait(wakeup);
+                                 }

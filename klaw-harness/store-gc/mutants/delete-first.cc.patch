@@ -1,0 +1,12 @@
+--- a/src/libstore/gc.cc
++++ b/src/libstore/gc.cc
+@@ -757,8 +757,8 @@
+                     wakeup.notify_all();
+                 });
+                 try {
+-                    invalidatePathChecked(path);
+                     deleteFromStore(path.to_string(), true);
++                    invalidatePathChecked(path);
+                     referrersCache.erase(path);
+                 } catch (PathInUse & e) {
+                     // If we end up here, it's likely a new occurrence

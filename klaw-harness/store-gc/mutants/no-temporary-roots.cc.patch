@@ -1,0 +1,12 @@
+--- a/src/libstore/gc.cc
++++ b/src/libstore/gc.cc
+@@ -213,8 +213,7 @@
+             continue;
+         }
+ 
+-        /* Read the entire file. */
+-        auto contents = readFile(fd.get());
++        std::string contents;
+ 
+         /* Extract the roots. */
+         std::string::size_type pos = 0, end;

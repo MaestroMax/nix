@@ -1,0 +1,11 @@
+--- a/src/libstore/gc.cc
++++ b/src/libstore/gc.cc
+@@ -664,7 +664,7 @@
+             if (std::visit(
+                     overloaded{
+                         [&](const GCOptions::SpecificPaths & pathsToDelete) {
+-                            if (!pathsToDelete.deleteReferrers && !pathsToDelete.paths.contains(*path)) {
++                            if (false) {
+                                 debug(
+                                     "cannot delete '%s' because '%s' is not in the specified paths to delete",
+                                     printStorePath(start),

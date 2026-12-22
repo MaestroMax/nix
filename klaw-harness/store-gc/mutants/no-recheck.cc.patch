@@ -1,0 +1,11 @@
+--- a/src/libstore/gc.cc
++++ b/src/libstore/gc.cc
+@@ -742,7 +742,7 @@
+                 {
+                     auto hashPart = std::string(path.hashPart());
+                     auto shared(_shared.lock());
+-                    if (shared->tempRoots.contains(hashPart)) {
++                    if (false && shared->tempRoots.contains(hashPart)) {
+                         debug(
+                             "not deleting '%s' because it became a temporary root after initial scan",
+                             printStorePath(path));

@@ -1,0 +1,236 @@
+diff --git a/src/libexpr/attr-set.cc b/src/libexpr/attr-set.cc
+index 08412c7..a1b3ed6 100644
+--- a/src/libexpr/attr-set.cc
++++ b/src/libexpr/attr-set.cc
+@@ -18,6 +18,7 @@ Bindings * EvalMemory::allocBindings(size_t capacity)
+     if (capacity > std::numeric_limits<Bindings::size_type>::max())
+         throw Error("attribute set of size %d is too big", capacity);
+     stats.nrAttrsets++;
++    allocationProbe.capacities[std::min<size_t>(capacity, 33)]++;
+     stats.nrAttrsInAttrsets += capacity;
+     return new (allocBytes(sizeof(Bindings) + sizeof(Attr) * capacity)) Bindings();
+ }
+@@ -34,6 +35,40 @@ Value & BindingsBuilder::alloc(std::string_view name, PosIdx pos)
+     return alloc(symbols.get().create(name), pos);
+ }
+ 
++AllocationProbe allocationProbe;
++
++void BindingsBuilder::countUnused(std::source_location location)
++{
++    auto & site = allocationProbe.sites[{location.function_name(), location.line()}];
++    site[0]++; site[1] += capacity_; site[2] += capacity_ - bindings->numAttrs;
++    if (capacity_ > bindings->numAttrs) {
++        allocationProbe.unusedSlots += capacity_ - bindings->numAttrs;
++        allocationProbe.setsWithUnused++;
++    }
++}
++
++void AllocationProbe::print()
++{
++    auto row = [](const char * name, auto & array, size_t n) {
++        fprintf(stderr, "PROBE %s", name);
++        for (size_t i = 0; i < n; i++)
++            fprintf(stderr, " %lu:%lu", i, (unsigned long) array[i]);
++        fprintf(stderr, "\n");
++    };
++    row("allocBytes-by-granules", bytesBySize, 65);
++    row("env-sizes", envs, 34);
++    row("bindings-capacity", capacities, 34);
++    fprintf(stderr, "PROBE unusedSlots %lu setsWithUnused %lu strings %lu stringBytes %lu contexts %lu lists %lu listBytes %lu\n",
++        unusedSlots, setsWithUnused, strings, stringBytes, contexts, lists, listBytes);
++    fprintf(stderr, "PROBE emptySets %lu\n", emptySets);
++    for (auto & [site, counts] : sites)
++        fprintf(stderr, "SITE sets %lu capacity %lu unused %lu %s:%u\n", counts[0], counts[1], counts[2], site.first.substr(0, 90).c_str(), site.second);
++    for (auto & [site, counts] : valueSites)
++        fprintf(stderr, "VALUE %lu %s:%u\n", counts[0], site.first.substr(0, 90).c_str(), site.second);
++    for (auto & [type, counts] : thunks)
++        fprintf(stderr, "PROBE thunk %s created %lu forced %lu resolvable %lu resolvable-late %lu\n", type.name(), counts[0], counts[1], counts[2], counts[3]);
++}
++
+ void Bindings::sort()
+ {
+     std::sort(attrs, attrs + numAttrs);
+diff --git a/src/libexpr/eval.cc b/src/libexpr/eval.cc
+index dcf41d7..493de9f 100644
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -87,6 +87,8 @@ static const char * makeImmutableString(std::string_view s)
+ 
+ StringData & StringData::alloc(EvalMemory & mem, size_t size)
+ {
++    allocationProbe.strings++;
++    allocationProbe.stringBytes += (sizeof(StringData) + size + 1 + 15) / 16 * 16;
+     void * t = mem.allocBytes(sizeof(StringData) + size + 1);
+     if (!t)
+         throw std::bad_alloc();
+@@ -909,6 +911,7 @@ Value::StringWithContext::Context::fromBuilder(const NixStringContext & context,
+     if (context.empty())
+         return nullptr;
+ 
++    allocationProbe.contexts++;
+     auto ctx = new (mem.allocBytes(sizeof(Context) + context.size() * sizeof(value_type))) Context(context.size());
+     std::ranges::transform(
+         context, ctx->elems, [&](const NixStringContextElem & elt) { return &StringData::make(mem, elt.to_string()); });
+@@ -967,6 +970,10 @@ ListBuilder::ListBuilder(EvalMemory & mem, size_t size)
+     : size(size)
+     , elems(size <= 2 ? inlineElems : (Value **) mem.allocBytes(size * sizeof(Value *)))
+ {
++    if (size > 2) {
++        allocationProbe.lists++;
++        allocationProbe.listBytes += (size * 8 + 15) / 16 * 16;
++    }
+ }
+ 
+ Value * EvalState::getBool(bool b)
+@@ -980,6 +987,22 @@ static inline void mkThunk(Value & v, Env & env, Expr * expr)
+ {
+     v.mkThunk(&env, expr);
+     nrThunks++;
++    auto & counts = allocationProbe.thunks[std::type_index(typeid(*expr))];
++    counts[0]++;
++    if (auto set = dynamic_cast<ExprAttrs *>(expr); set && set->attrs->empty() && set->dynamicAttrs->empty())
++        allocationProbe.emptySets++;
++    if (auto select = dynamic_cast<ExprSelect *>(expr); select && select->nAttrPath == 1 && select->attrPathStart->symbol)
++        if (auto var = dynamic_cast<ExprVar *>(select->e); var && !var->fromWith) {
++            Env * scope = &env;
++            for (auto l = var->level; l; --l)
++                scope = scope->up;
++            Value * set = scope->values[var->displ];
++            if (set && !set->isThunk() && !set->isApp() && set->type() == nAttrs) {
++                counts[2]++;
++                if (auto attr = set->attrs()->get(select->attrPathStart->symbol); attr && !attr->value->isThunk() && !attr->value->isApp())
++                    counts[3]++;
++            }
++        }
+ }
+ 
+ void EvalState::mkThunk_(Value & v, Expr * expr)
+@@ -3079,6 +3102,7 @@ void EvalState::maybePrintStats()
+ 
+ void EvalState::printStatistics()
+ {
++    allocationProbe.print();
+     std::chrono::microseconds cpuTimeDuration = getCpuUserTime();
+     float cpuTime = std::chrono::duration_cast<std::chrono::duration<float>>(cpuTimeDuration).count();
+ 
+diff --git a/src/libexpr/include/nix/expr/attr-set.hh b/src/libexpr/include/nix/expr/attr-set.hh
+index 38d6542..20dd900 100644
+--- a/src/libexpr/include/nix/expr/attr-set.hh
++++ b/src/libexpr/include/nix/expr/attr-set.hh
+@@ -11,6 +11,7 @@
+ #include <functional>
+ #include <ranges>
+ #include <optional>
++#include <source_location>
+ 
+ namespace nix {
+ 
+@@ -479,8 +480,10 @@ private:
+      * is inefficient and we fall back to doing per-element binary search in the base
+      * "layer".
+      */
+-    void finishSizeIfNecessary()
++    void countUnused(std::source_location location);
++    void finishSizeIfNecessary(std::source_location location)
+     {
++        countUnused(location);
+         if (!hasBaseLayer())
+             return;
+ 
+@@ -554,16 +557,16 @@ public:
+ 
+     Value & alloc(std::string_view name, PosIdx pos = noPos);
+ 
+-    const Bindings * finish()
++    const Bindings * finish(std::source_location location = std::source_location::current())
+     {
+         bindings->sort();
+-        finishSizeIfNecessary();
++        finishSizeIfNecessary(location);
+         return bindings;
+     }
+ 
+-    const Bindings * alreadySorted()
++    const Bindings * alreadySorted(std::source_location location = std::source_location::current())
+     {
+-        finishSizeIfNecessary();
++        finishSizeIfNecessary(location);
+         return bindings;
+     }
+ 
+diff --git a/src/libexpr/include/nix/expr/eval-inline.hh b/src/libexpr/include/nix/expr/eval-inline.hh
+index 319894f..97ba459 100644
+--- a/src/libexpr/include/nix/expr/eval-inline.hh
++++ b/src/libexpr/include/nix/expr/eval-inline.hh
+@@ -16,6 +16,7 @@ namespace nix {
+ inline void * EvalMemory::allocBytes(size_t n)
+ {
+     void * p;
++    allocationProbe.bytesBySize[std::min<size_t>((n + 15) / 16, 64)]++;
+ #if NIX_USE_BOEHMGC
+     p = GC_MALLOC(n);
+ #else
+@@ -62,6 +63,7 @@ Value * EvalMemory::allocValue()
+ Env & EvalMemory::allocEnv(size_t size)
+ {
+     stats.nrEnvs++;
++    allocationProbe.envs[std::min<size_t>(size, 33)]++;
+     stats.nrValuesInEnvs += size;
+ 
+     Env * env;
+@@ -99,6 +101,7 @@ void EvalState::forceValue(Value & v, const PosIdx pos)
+         Env * env = v.thunk().env;
+         assert(env || v.isBlackhole());
+         Expr * expr = v.thunk().expr;
++        if (env) allocationProbe.thunks[std::type_index(typeid(*expr))][1]++;
+         try {
+             v.mkBlackhole();
+             if (env) [[likely]]
+diff --git a/src/libexpr/include/nix/expr/eval.hh b/src/libexpr/include/nix/expr/eval.hh
+index a421a68..6b04ada 100644
+--- a/src/libexpr/include/nix/expr/eval.hh
++++ b/src/libexpr/include/nix/expr/eval.hh
+@@ -25,6 +25,10 @@
+ #include <boost/unordered/concurrent_flat_map_fwd.hpp>
+ 
+ #include <map>
++#include <typeindex>
++#include <source_location>
++#include <unordered_map>
++#include <array>
+ #include <optional>
+ #include <functional>
+ #include <span>
+@@ -343,6 +347,20 @@ struct StaticEvalSymbols
+     }
+ };
+ 
++struct AllocationProbe
++{
++    uint64_t bytesBySize[65] = {};
++    uint64_t envs[34] = {};
++    uint64_t capacities[34] = {};
++    std::map<std::pair<std::string, unsigned>, std::array<uint64_t, 3>> sites, valueSites;
++    uint64_t emptySets = 0;
++    uint64_t unusedSlots = 0, setsWithUnused = 0;
++    uint64_t strings = 0, stringBytes = 0, contexts = 0, lists = 0, listBytes = 0;
++    std::unordered_map<std::type_index, std::array<uint64_t, 4>> thunks;
++    void print();
++};
++extern AllocationProbe allocationProbe;
++
+ class EvalMemory
+ {
+ public:
+@@ -560,8 +578,9 @@ public:
+      * A wrapper around EvalMemory::allocValue() to avoid code churn when it
+      * was introduced.
+      */
+-    inline Value * allocValue()
++    inline Value * allocValue(std::source_location location = std::source_location::current())
+     {
++        allocationProbe.valueSites[{location.function_name(), location.line()}][0]++;
+         return mem.allocValue();
+     }
+ 

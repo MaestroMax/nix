@@ -1,0 +1,52 @@
+samples 35076 nix-owned self 46.4%
+ self% own+lib%  incl%  function
+  7.04   7.37  12.60  nix::parser::BisonParser::parse (all parts)
+  2.63   2.68  84.50  nix::ExprVar::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  2.26   2.28   2.57  yylex
+  2.06   5.90  84.68  nix::EvalState::callFunction(nix::Value&, std::span<nix::Value* const, 18446744073709551615ul>, nix::Value&, nix::PosIdx)
+  1.28   1.31  84.41  nix::ExprSelect::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  1.24   1.25   1.69  nix::SymbolTable::create(std::basic_string_view<char, std::char_traits<char> >)
+  1.20   1.20   1.20  nix::Bindings::iterator (k-way merge, all parts)
+  1.08   1.09   1.09  nix::Bindings::get(nix::Symbol) const
+  0.92   0.99  84.68  nix::ExprCall::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  0.79   0.83   2.74  nix::ExprAttrs::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  0.74   0.75   0.75  nix::derivation::printString(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, std::basic_string_view<char, std::char_
+  0.57   0.60  73.32  nix::EvalState::evalBool(nix::Env&, nix::Expr*, std::basic_string_view<char, std::char_traits<char> >)
+  0.46   0.46   0.47  nlohmann::json_abi_v3_12_0::detail::serializer<nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::cha
+  0.45   0.47  84.68  nix::Expr::eval(nix::EvalState&, nix::Env&, nix::Value&, std::basic_string_view<char, std::char_traits<char> >)
+  0.45   0.48   0.48  nix::derivation::parseString(nix::derivation::(anonymous namespace)::StringViewStream&)
+  0.42   0.43   0.43  nix::ExprVar::maybeThunk(nix::EvalState&, nix::Env&)
+  0.39   0.40   2.40  nix::ExprOpUpdate::eval(nix::EvalState&, nix::Value&, nix::Value&, nix::Value&)
+  0.36   0.36   0.36  nix::BumpMemoryResource::do_allocate(unsigned long, unsigned long)
+  0.36   0.57  63.82  nix::ExprLet::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  0.34   0.40   0.44  nix::SymbolStr::operator==(std::basic_string_view<char, std::char_traits<char> >) const [clone .isra.0]
+  0.34   0.35   0.52  nix::StorePath::StorePath(std::basic_string_view<char, std::char_traits<char> >)
+  0.33   0.33  22.53  nix::ExprOpHasAttr::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  0.32   1.22   1.22  nix::EvalState::allocValue()
+  0.31   0.31  70.25  nix::ExprIf::eval(nix::EvalState&, nix::Env&, nix::Value&)
+
+-- by self + non-nix callees
+  7.04   7.37  12.60  nix::parser::BisonParser::parse (all parts)
+  0.00   6.01   6.01  nix::openNewFileForWrite(std::filesystem::__cxx11::path const&, unsigned int, nix::OpenNewFileForWriteParams)
+  2.06   5.90  84.68  nix::EvalState::callFunction(nix::Value&, std::span<nix::Value* const, 18446744073709551615ul>, nix::Value&, nix::PosIdx)
+  0.00   3.36   3.36  nix::SQLiteTxn::commit()
+  0.00   3.34   3.34  nix::SQLiteStmt::Use::exec()
+  0.09   3.06   3.06  nix::EvalMemory::allocBindings(unsigned long)
+  2.63   2.68  84.50  nix::ExprVar::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  2.26   2.28   2.57  yylex
+  0.00   1.79   1.79  nix::SQLiteStmt::Use::next()
+  1.28   1.31  84.41  nix::ExprSelect::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  1.24   1.25   1.69  nix::SymbolTable::create(std::basic_string_view<char, std::char_traits<char> >)
+  0.32   1.22   1.22  nix::EvalState::allocValue()
+  1.20   1.20   1.20  nix::Bindings::iterator (k-way merge, all parts)
+  1.08   1.09   1.09  nix::Bindings::get(nix::Symbol) const
+  0.01   1.08   1.08  nix::write(int, std::span<std::byte const, 18446744073709551615ul>, bool)
+  0.92   0.99  84.68  nix::ExprCall::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  0.00   0.99   0.99  nix::openLockFile(std::filesystem::__cxx11::path const&, bool)
+  0.79   0.83   2.74  nix::ExprAttrs::eval(nix::EvalState&, nix::Env&, nix::Value&)
+  0.01   0.82   1.07  nix::PathLocks::unlock()
+  0.00   0.79   0.79  nix::openFileEnsureBeneathNoSymlinks(int, nix::CanonPath const&, int, unsigned int, std::function<void (nix::AutoCloseFD, nix::CanonPath)>)
+  0.74   0.75   0.75  nix::derivation::printString(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, std::basic_string_view<char, std::char_
+  0.00   0.69   0.70  nix::hashString(nix::HashAlgorithm, std::basic_string_view<char, std::char_traits<char> >, nix::ExperimentalFeatureSettings const&)
+  0.18   0.67   0.67  void std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_construct<true>(char const*, unsigned long)
+  0.57   0.60  73.32  nix::EvalState::evalBool(nix::Env&, nix::Expr*, std::basic_string_view<char, std::char_traits<char> >)

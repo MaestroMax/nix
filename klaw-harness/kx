@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#VC: run a command in the nix build shell created by bootstrap.sh
+export KLAW_WORK=${KLAW_WORK:-/home/user/klaw-work}
+source "$KLAW_WORK/devenv.sh" >/dev/null 2>&1
+set +e +u; set +o pipefail
+export PATH=$PATH:/usr/bin:/bin HOME=/root
+export PKG_CONFIG_PATH=$KLAW_WORK/build/meson-uninstalled:$PKG_CONFIG_PATH
+exec "$@"

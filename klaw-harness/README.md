@@ -16,6 +16,7 @@ It takes about 8 minutes on 4 cores, so run it in the background. It only needs 
 - `template-store`: real PathLocks and a real local store on /dev/shm. Bounded histories with `klaw::history`, for state that cannot be cloned.
 - Copy a template to a new directory next to it and work there.
 - `profile/run.sh time` runs the workload once (a small NixOS system, about 10 s). `profile/run.sh perf` profiles it and prints a ranking.
+- `profile/compare.py BASELINE_WORK CANDIDATE_WORK` compares two builds in alternation and checks that they agree.
 - `profile/rank.txt` is the ranking from the first run: 35,076 samples of cpu-clock at 2999 Hz, no hardware counters.
   Self %, self plus non-nix callees %, inclusive %. Built with -O3, frame pointers and no LTO; release packages use LTO.
 - klaw's API documentation is in its source: `~/.cargo/registry/src/*/klaw-0.6.0/src/`, with `examples/history.rs`.

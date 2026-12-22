@@ -90,10 +90,10 @@ impl History for Allocator {
         let expected: u32 = history.iter().filter(|step| step.action == ALLOCATE).map(|step| step.count).sum();
         let violation = if blocks.len() != expected as usize {
             Some("EveryRequestIsServed")
-        } else if blocks.iter().any(|block| !block.zeroed) {
-            Some("NewMemoryIsZeroed")
         } else if overlap {
             Some("LiveBlocksDoNotOverlap")
+        } else if blocks.iter().any(|block| !block.zeroed) {
+            Some("NewMemoryIsZeroed")
         } else if blocks.iter().any(|block| !block.intact) {
             Some("LiveBlocksKeepTheirContents")
         } else if blocks.iter().any(|block| block.address % 16 != 0) {

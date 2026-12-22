@@ -1,0 +1,186 @@
+diff --git a/src/libexpr/eval.cc b/src/libexpr/eval.cc
+index dcf41d7..5c938b1 100644
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -236,6 +236,47 @@ static Symbol getName(const AttrName & name, EvalState & state, Env & env)
+ 
+ static constexpr size_t BASE_ENV_SIZE = 128;
+ 
++#if NIX_USE_BOEHMGC
++
++/* Never written to: the lists are all empty, so the first allocation goes to refillFreeList(). */
++static constinit void * emptyFreeLists[maxFreeListGranules + 1] = {};
++
++/* The TLS model must be repeated here, or GCC ignores the one in the header. */
++#  ifdef __ELF__
++[[gnu::tls_model("initial-exec")]]
++#  endif
++constinit thread_local void ** freeLists = emptyFreeLists;
++
++void * refillFreeList(size_t granules)
++{
++    if (freeLists == emptyFreeLists) {
++        static thread_local struct Cleanup
++        {
++            ~Cleanup()
++            {
++                if (freeLists != emptyFreeLists)
++                    GC_FREE(std::exchange(freeLists, emptyFreeLists));
++            }
++        } cleanup;
++        (void) &cleanup;
++        auto lists = (void **) GC_MALLOC_UNCOLLECTABLE(sizeof(emptyFreeLists));
++        if (!lists)
++            throw std::bad_alloc();
++        freeLists = lists;
++    }
++    /* We use the boehm batch allocator to speed up allocations of Values (of which there are many).
++       GC_malloc_many returns a linked list of objects of the given size, where the first word
++       of each object is also the pointer to the next object in the list. This also means that we
++       have to explicitly clear the first word of every object we take. */
++    void * p = GC_malloc_many(granules * GC_GRANULE_BYTES);
++    if (!p)
++        throw std::bad_alloc();
++    freeLists[granules] = GC_NEXT(p);
++    return p;
++}
++
++#endif
++
+ EvalMemory::EvalMemory()
+ {
+     assertGCInitialized();
+diff --git a/src/libexpr/include/nix/expr/eval-inline.hh b/src/libexpr/include/nix/expr/eval-inline.hh
+index 319894f..0da59f2 100644
+--- a/src/libexpr/include/nix/expr/eval-inline.hh
++++ b/src/libexpr/include/nix/expr/eval-inline.hh
+@@ -7,8 +7,40 @@
+ #include "nix/expr/eval-settings.hh"
+ #include <exception>
+ 
++#if NIX_USE_BOEHMGC
++#  include <gc/gc_tiny_fl.h> // For GC_GRANULE_BYTES
++#endif
++
+ namespace nix {
+ 
++#if NIX_USE_BOEHMGC
++
++/**
++ * Allocations of up to this many GC granules (16 bytes each) are served from per-thread free lists.
++ */
++constexpr size_t maxFreeListGranules = 16;
++
++/**
++ * Per-thread free lists of zeroed blocks, indexed by size in granules. Boehm GC is already a global resource, so
++ * thread_local is a natural solution. Multiple EvalState instances on the same thread reuse the same lists.
++ *
++ * This points to uncollectable memory, which the GC scans as a root, or to a shared array of empty lists
++ * before the first allocation of the thread. It is a plain pointer with the initial-exec TLS model so that reading it
++ * is a single load. The default model needs a function call for each access from a shared library.
++ */
++#  ifdef __ELF__
++[[gnu::tls_model("initial-exec")]]
++#  endif
++extern thread_local constinit void ** freeLists;
++
++/**
++ * Refill the free list of the given size, setting up the free lists of this thread if necessary.
++ * @return the first block, which has been removed from the list but still contains its link word.
++ */
++[[gnu::cold]] void * refillFreeList(size_t granules);
++
++#endif
++
+ /**
+  * Note: Various places expect the allocated memory to be zeroed.
+  */
+@@ -17,6 +49,19 @@ inline void * EvalMemory::allocBytes(size_t n)
+ {
+     void * p;
+ #if NIX_USE_BOEHMGC
++    size_t granules = (n + GC_GRANULE_BYTES - 1) / GC_GRANULE_BYTES;
++    if (granules - 1 < maxFreeListGranules) [[likely]] {
++        /* GC_NEXT is a convenience macro for accessing the first word of an object, which points to the next one.
++           Take the first item of the list, advance the list to the next item, and clear the next pointer. */
++        void *& head = freeLists[granules];
++        p = head;
++        if (p) [[likely]]
++            head = GC_NEXT(p);
++        else
++            p = refillFreeList(granules);
++        GC_NEXT(p) = nullptr;
++        return p;
++    }
+     p = GC_MALLOC(n);
+ #else
+     p = calloc(n, 1);
+@@ -29,33 +74,8 @@ inline void * EvalMemory::allocBytes(size_t n)
+ [[gnu::always_inline]]
+ Value * EvalMemory::allocValue()
+ {
+-#if NIX_USE_BOEHMGC
+-    /* Allocation cache for GC'd Value objects. Boehm GC is already a global resource, so thread_local is
+-       a natural solution. Multiple EvalState instances on the same thread will reuse the same cache. */
+-    static thread_local std::shared_ptr<void *> valueAllocCache{
+-        std::allocate_shared<void *>(traceable_allocator<void *>(), nullptr)};
+-
+-    /* We use the boehm batch allocator to speed up allocations of Values (of which there are many).
+-       GC_malloc_many returns a linked list of objects of the given size, where the first word
+-       of each object is also the pointer to the next object in the list. This also means that we
+-       have to explicitly clear the first word of every object we take. */
+-    if (!*valueAllocCache) {
+-        *valueAllocCache = GC_malloc_many(sizeof(Value));
+-        if (!*valueAllocCache)
+-            throw std::bad_alloc();
+-    }
+-
+-    /* GC_NEXT is a convenience macro for accessing the first word of an object.
+-       Take the first list item, advance the list to the next item, and clear the next pointer. */
+-    void * p = *valueAllocCache;
+-    *valueAllocCache = GC_NEXT(p);
+-    GC_NEXT(p) = nullptr;
+-#else
+-    void * p = allocBytes(sizeof(Value));
+-#endif
+-
+     stats.nrValues++;
+-    return (Value *) p;
++    return (Value *) allocBytes(sizeof(Value));
+ }
+ 
+ [[gnu::always_inline]]
+@@ -64,32 +84,8 @@ Env & EvalMemory::allocEnv(size_t size)
+     stats.nrEnvs++;
+     stats.nrValuesInEnvs += size;
+ 
+-    Env * env;
+-
+-#if NIX_USE_BOEHMGC
+-    if (size == 1) {
+-        /* Allocation cache for size-1 Env objects. Boehm GC is already a global resource, so thread_local is
+-           a natural solution. Multiple EvalState instances on the same thread will reuse the same cache. */
+-        static thread_local std::shared_ptr<void *> env1AllocCache{
+-            std::allocate_shared<void *>(traceable_allocator<void *>(), nullptr)};
+-        /* see allocValue for explanations. */
+-        if (!*env1AllocCache) {
+-            *env1AllocCache = GC_malloc_many(sizeof(Env) + sizeof(Value *));
+-            if (!*env1AllocCache)
+-                throw std::bad_alloc();
+-        }
+-
+-        void * p = *env1AllocCache;
+-        *env1AllocCache = GC_NEXT(p);
+-        GC_NEXT(p) = nullptr;
+-        env = (Env *) p;
+-    } else
+-#endif
+-        env = (Env *) allocBytes(sizeof(Env) + size * sizeof(Value *));
+-
+     /* We assume that env->values has been cleared by the allocator; maybeThunk() and lookupVar fromWith expect this. */
+-
+-    return *env;
++    return *(Env *) allocBytes(sizeof(Env) + size * sizeof(Value *));
+ }
+ 
+ [[gnu::always_inline]]

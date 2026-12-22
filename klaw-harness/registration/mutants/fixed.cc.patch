@@ -34,3 +34,11 @@
      });
  }
  
+@@ -1728,6 +1728,6 @@
+     return nixVersion;
+ }
+ 
+-static RegisterStoreImplementation<LocalStore::Config> regLocalStore;
++
+ 
+ } // namespace nix

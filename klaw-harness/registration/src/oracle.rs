@@ -35,6 +35,13 @@ impl Failure {
     }
 }
 
+impl Operation {
+    //VC: two paths of one batch refer to each other, so the batch alone already shows the cycle
+    pub fn is_cyclic_batch(&self) -> bool {
+        self.kind == 2 && self.references & (1 << self.other) != 0 && self.other_references & (1 << self.path) != 0
+    }
+}
+
 //VC: the oracle: which paths are valid, what they refer to, and what is known about them
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Graph {
@@ -134,8 +141,9 @@ impl Graph {
                 if next.has_dangling_reference() {
                     return Err(Failure::UnknownReference);
                 }
-                //VC: once the missing check is known, look for other differences
-                if next.has_cycle() && !rules.is_known("NoCycles") {
+                //VC: once a missing check is known, look for other differences
+                let known = if operation.is_cyclic_batch() { "NoCycles" } else { "NoCyclesWithOlderEdges" };
+                if next.has_cycle() && !rules.is_known(known) && !rules.is_known("NoCycles") {
                     return Err(Failure::Cycle);
                 }
             }

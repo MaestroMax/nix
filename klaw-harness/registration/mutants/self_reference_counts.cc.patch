@@ -9,3 +9,11 @@
              if (!referrers.empty())
                  throw PathInUse(
                      "cannot delete path '%s' because it is in use by %s",
+@@ -1728,6 +1728,6 @@
+     return nixVersion;
+ }
+ 
+-static RegisterStoreImplementation<LocalStore::Config> regLocalStore;
++
+ 
+ } // namespace nix

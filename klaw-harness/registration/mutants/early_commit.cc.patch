@@ -11,3 +11,11 @@
          for (auto & [_, i] : infos) {
              auto referrer = queryValidPathId(*state, i.path);
              for (auto & j : i.references)
+@@ -1728,6 +1732,6 @@
+     return nixVersion;
+ }
+ 
+-static RegisterStoreImplementation<LocalStore::Config> regLocalStore;
++
+ 
+ } // namespace nix

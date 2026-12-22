@@ -169,6 +169,7 @@ impl Registration {
                 broken = Some(rule);
             }
         };
+        let cycle_rule = if event.operation.is_cyclic_batch() { "NoCycles" } else { "NoCyclesWithOlderEdges" };
         let expected = before.apply(&event.operation, rules);
         let database = Graph::from_view(&report.database, report.files);
         let next;
@@ -200,7 +201,7 @@ impl Registration {
                     next = if rules.is_known("EffectIsExact") { database.clone() } else { state };
                 }
                 Err(failure) => {
-                    let rule = if failure == Failure::Cycle { "NoCycles" } else { "RejectsWhatIsForbidden" };
+                    let rule = if failure == Failure::Cycle { cycle_rule } else { "RejectsWhatIsForbidden" };
                     note(rule, report.outcome == 0);
                     if report.outcome != 0 {
                         note("AllOrNothing", database != *before);
@@ -210,7 +211,7 @@ impl Registration {
                 }
             }
         }
-        note("NoCycles", database.has_cycle());
+        note(cycle_rule, database.has_cycle() && !rules.is_known("NoCycles"));
         note("ReferencesAreValid", database.has_dangling_reference());
         if report.observed {
             note("SecondConnectionAgrees", !database.agrees_with(&report.second));

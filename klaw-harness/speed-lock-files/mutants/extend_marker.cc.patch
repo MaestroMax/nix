@@ -1,0 +1,12 @@
+--- a/src/libstore/unix/pathlocks.cc
++++ b/src/libstore/unix/pathlocks.cc
+@@ -30,7 +30,8 @@
+        other processes waiting on this lock that the lock is stale
+        (deleted). */
+     tryUnlink(path);
+-    writeFull(desc, "d");
++    if (ftruncate(desc, 1) == -1)
++        throw SysError("marking lock file %1% as stale", PathFmt(path));
+     /* We just try to unlink don't care if it fails; removing the lock
+        file is an optimisation, not a necessity. */
+ }

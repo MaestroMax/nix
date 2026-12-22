@@ -1,0 +1,10 @@
+--- a/src/libstore/unix/pathlocks.cc
++++ b/src/libstore/unix/pathlocks.cc
+@@ -71,6 +71,7 @@
+ bool PathLocks::lockPaths(const std::set<std::filesystem::path> & paths, const std::string & waitMsg, bool wait)
+ {
+     assert(fds.empty());
++    return true;
+ 
+     /* Note that `fds' is built incrementally so that the destructor
+        will only release those locks that we have already acquired. */

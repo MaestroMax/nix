@@ -1,0 +1,36 @@
+--- a/src/libstore/local-store.cc
++++ b/src/libstore/local-store.cc
+@@ -771,10 +771,6 @@
+         }
+     }
+ 
+-    if (pathInfoCache)
+-        pathInfoCache->lock()->upsert(
+-            info.path, PathInfoCacheValue{.value = std::make_shared<const ValidPathInfo>(info)});
+-
+     return id;
+ }
+ 
+@@ -1032,10 +1028,13 @@
+                         printStorePath(cycle.path),
+                         printStorePath(cycle.parent));
+                 },
+-                [](auto &) { /* Success, continue */ }},
++                [](const auto &) { /* Success, continue */ }},
+             topoSortResult);
+ 
+         txn.commit();
++
++        for (auto & [_, i] : infos)
++            invalidatePathInfoCacheFor(i.path);
+     });
+ }
+ 
+@@ -1653,6 +1652,7 @@
+         updatePathInfo(*state, *info);
+ 
+         txn.commit();
++        invalidatePathInfoCacheFor(storePath);
+     });
+ }
+ 

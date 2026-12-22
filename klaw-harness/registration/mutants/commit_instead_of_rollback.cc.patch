@@ -1,0 +1,11 @@
+--- a/src/libstore/sqlite.cc
++++ b/src/libstore/sqlite.cc
+@@ -273,7 +273,7 @@
+ SQLiteTxn::~SQLiteTxn()
+ {
+     try {
+-        if (active && sqlite3_exec(db, "rollback;", 0, 0, 0) != SQLITE_OK)
++        if (active && sqlite3_exec(db, "commit;", 0, 0, 0) != SQLITE_OK)
+             SQLiteError::throw_(db, "aborting transaction");
+     } catch (...) {
+         ignoreExceptionInDestructor();
